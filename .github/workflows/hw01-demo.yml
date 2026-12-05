@@ -1,0 +1,44 @@
+name: HW01 reproducible demo
+
+on:
+  push:
+    branches: [development, main]
+    paths:
+      - 'HW01_Gait_Kinematics/src/**'
+      - 'HW01_Gait_Kinematics/requirements.txt'
+      - '.github/workflows/hw01-demo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: HW01_Gait_Kinematics
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Numerical tests
+        run: python src/test_pipeline.py
+      - name: Generate synthetic marker data
+        run: python src/make_demo.py
+      - name: Run analysis and produce figures and animation
+        run: python src/analyze.py --mode demo
+      - name: Upload synthetic demo output
+        uses: actions/upload-artifact@v4
+        with:
+          name: HW01-synthetic-demo
+          path: |
+            HW01_Gait_Kinematics/results/demo/
+            HW01_Gait_Kinematics/data/demo/
+          if-no-files-found: error
