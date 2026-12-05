@@ -1,0 +1,137 @@
+"""Run all five homework parts. Real and synthetic outputs never mix."""
+from pathlib import Path
+import argparse,json,shutil
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use('Agg')
+import matplotlib.pyplot as plt
+from matplotlib.animation import FuncAnimation, FFMpegWriter, PillowWriter
+from scipy.signal import welch,find_peaks
+from biomech import *
+ROOT=Path(__file__).resolve().parents[1]
+plt.rcParams.update({'figure.dpi':100,'savefig.dpi':140,'font.size':10,'axes.spines.top':False,'axes.spines.right':False,'axes.grid':True,'grid.alpha':.22})
+LOC={'LASI':'Left anterior superior iliac spine','RASI':'Right anterior superior iliac spine','SACR':'Sacrum','LAC':'Left acromion','RAC':'Right acromion','LWR':'Left wrist','RWR':'Right wrist','LEP':'Left elbow epicondyle','REP':'Right elbow epicondyle'}
+for s in SIDES:
+    side='Right' if s=='R' else 'Left'
+    for tag,desc in {'GTR':'greater trochanter','LEP':'lateral femoral epicondyle','MEP':'medial femoral epicondyle','LML':'lateral malleolus','MML':'medial malleolus','CAL':'calcaneus','5TH':'fifth metatarsal head'}.items(): LOC[s+tag]=side+' '+desc
+    for seg in ['TH','SH']:
+        for i in [1,2,3]: LOC[s+seg+str(i)]=side+' '+('thigh' if seg=='TH' else 'shank')+f' cluster marker {i}'
+def save(fig,path):
+    fig.tight_layout(); fig.savefig(path,bbox_inches='tight'); plt.close(fig)
+def visualize(p,fs,out,tag,no_animation):
+    keys=list(p); xyz=np.stack([p[k] for k in keys],axis=1); n=len(xyz)
+    valid=xyz[np.isfinite(xyz).all(axis=2)]; lo=valid.min(0); hi=valid.max(0); span=np.maximum(hi-lo,.1); mid=(lo+hi)/2
+    colors=['#d97706' if k.startswith('R') else '#1976b5' if k.startswith('L') else '#555555' for k in keys]
+    links=[('LASI','RASI'),('RASI','SACR'),('LASI','SACR')]
+    for s in SIDES:
+        for a,b in [('GTR','LEP'),('LEP','LML'),('LML','CAL'),('CAL','5TH'),('5TH','LML'),('TH1','TH2'),('TH2','TH3'),('TH3','TH1'),('SH1','SH2'),('SH2','SH3'),('SH3','SH1')]: links.append((s+a,s+b))
+    links=[(keys.index(a),keys.index(b)) for a,b in links if a in keys and b in keys]
+    def setup(ax):
+        for j,setter in enumerate([ax.set_xlim,ax.set_ylim,ax.set_zlim]): setter(mid[j]-span[j]*.56,mid[j]+span[j]*.56)
+        ax.set_box_aspect(span); ax.set(xlabel='Right X (m)',ylabel='Anterior Y (m)',zlabel='Superior Z (m)'); ax.view_init(elev=15,azim=-55)
+    fig=plt.figure(figsize=(10,7)); ax=fig.add_subplot(111,projection='3d'); setup(ax); q=xyz[n//2]; ax.scatter(*q.T,c=colors,s=20)
+    for a,b in links: ax.plot(*q[[a,b]].T,c='#85919a',lw=1)
+    for i,k in enumerate(keys):
+        if np.isfinite(q[i]).all(): ax.text(*q[i],k,fontsize=6)
+    ax.set_title(tag+' | Marker locations'); save(fig,out/'figures/01_marker_locations.png')
+    fig,axes=plt.subplots(1,2,figsize=(11,6))
+    for ax,(u,v,name) in zip(axes,[(0,2,'Frontal'),(1,2,'Sagittal')]):
+        for i,k in enumerate(keys):
+            ax.plot(xyz[:,i,u],xyz[:,i,v],color=colors[i],alpha=.3,lw=.6)
+            if np.isfinite(q[i]).all(): ax.scatter(q[i,u],q[i,v],c=colors[i],s=12); ax.annotate(k,(q[i,u],q[i,v]),fontsize=6)
+        ax.set_title(name); ax.set_aspect('equal'); ax.set_xlabel('Position (m)'); ax.set_ylabel('Height (m)')
+    fig.suptitle(tag+' | Marker trajectories'); save(fig,out/'figures/02_trajectories.png')
+    if no_animation: return
+    fig=plt.figure(figsize=(7,6)); ax=fig.add_subplot(111,projection='3d'); setup(ax); scat=ax.scatter(*xyz[0].T,c=colors,s=22); lines=[ax.plot([],[],[],c='#85919a',lw=1)[0] for _ in links]; title=ax.set_title('')
+    fps=30 if shutil.which('ffmpeg') else 25; frames=np.minimum(np.rint(np.arange(5*fps)*fs/fps).astype(int),n-1)
+    def update(i):
+        q=xyz[frames[i]]; scat._offsets3d=tuple(q.T)
+        for line,(a,b) in zip(lines,links): line.set_data_3d(*q[[a,b]].T)
+        title.set_text(f'{tag} | t = {i/fps:.2f} s'); return [scat,title,*lines]
+    anim=FuncAnimation(fig,update,frames=len(frames),interval=1000/fps,blit=False)
+    if shutil.which('ffmpeg'): anim.save(out/'animations/gait_1x.mp4',writer=FFMpegWriter(fps=fps,codec='libx264',extra_args=['-pix_fmt','yuv420p']),dpi=90)
+    else: anim.save(out/'animations/gait_1x.gif',writer=PillowWriter(fps=fps),dpi=90)
+    plt.close(fig)
+def frames_plot(p,r,out,tag):
+    i=len(next(iter(p.values())))//2; fig=plt.figure(figsize=(9,7)); ax=fig.add_subplot(111,projection='3d')
+    for k,markers in TRIPLE.items():
+        o=np.mean([p[a][i] for a in markers],axis=0); ax.scatter(*o,c='#555555',s=12); ax.text(*o,k,fontsize=9)
+        for j,c in enumerate(['#c33','#298b3a','#2368b4']): ax.quiver(*o,*r[k][i,:,j],length=.12,color=c,normalize=True)
+    ax.set(xlabel='X (m)',ylabel='Y (m)',zlabel='Z (m)',title=tag+' | local axes (X red, Y green, Z blue)'); ax.set_box_aspect((.65,.65,1)); ax.view_init(12,-55); save(fig,out/'figures/03_local_frames.png')
+def knee_cycles(p,r,q,fs,out,tag):
+    fig,ax=plt.subplots(1,2,figsize=(11,4),sharey=True); records=[]; rows=[]
+    for si,s in enumerate(SIDES):
+        heel=lowpass(np.sum((p[s+'CAL']-p['SACR'])*r['pelvis'][:,:,1],axis=1),fs,5)
+        peaks,_=find_peaks(heel,distance=round(.65*fs),prominence=max(.025,.12*np.ptp(heel))); idx=si*4+1; cycles=[]; periods=[]
+        for a,b in zip(peaks[:-1],peaks[1:]):
+            if .65<=(b-a)/fs<=1.8:
+                cy=np.interp(np.linspace(0,100,101),np.linspace(0,100,b-a+1),q[a:b+1,idx]); cycles.append(cy); periods.append((b-a)/fs); ax[si].plot(np.arange(101),cy,color='#8a9ba8',alpha=.5,lw=.9)
+        if cycles:
+            y=np.array(cycles); m=y.mean(0); sd=y.std(0); ax[si].plot(np.arange(101),m,c='#154c79',lw=2,label='Mean'); ax[si].fill_between(np.arange(101),m-sd,m+sd,color='#154c79',alpha=.15,label='±1 SD'); ax[si].legend(fontsize=8)
+            records.append(dict(side=s,cycles=len(y),mean_peak_deg=float(m.max()),mean_min_deg=float(m.min()),peak_phase_percent=int(m.argmax()),mean_period_s=float(np.mean(periods))))
+            for j in range(101): rows.append(dict(side=s,cycle_percent=j,mean_deg=m[j],sd_deg=sd[j]))
+        else: ax[si].text(.5,.5,'No complete detected cycles',transform=ax[si].transAxes,ha='center')
+        ax[si].set_title(s+' knee'); ax[si].set_xlabel('Approx. gait cycle (%)'); ax[si].set_ylabel('Flexion (deg)')
+    fig.suptitle(tag+' | heel-position event proxy; reference: Fukuchi et al., Fig. 2G'); save(fig,out/'figures/06_knee_cycles.png')
+    pd.DataFrame(records,columns=['side','cycles','mean_peak_deg','mean_min_deg','peak_phase_percent','mean_period_s']).to_csv(out/'tables/knee_cycle_metrics.csv',index=False)
+    pd.DataFrame(rows,columns=['side','cycle_percent','mean_deg','sd_deg']).to_csv(out/'tables/knee_cycles.csv',index=False)
+    return records
+
+def main():
+    ap=argparse.ArgumentParser(); ap.add_argument('--mode',choices=['demo','real'],required=True); ap.add_argument('--walk',type=Path); ap.add_argument('--static',type=Path); ap.add_argument('--start',type=float,default=1.); ap.add_argument('--cutoff',type=float); ap.add_argument('--no-animation',action='store_true'); args=ap.parse_args()
+    if args.start<0: ap.error('--start must be nonnegative')
+    mode=args.mode; out=ROOT/'results'/mode; tag='SYNTHETIC DEMO' if mode=='demo' else 'MEASURED C3D'
+    for d in ['figures/angles','figures/velocity','figures/acceleration','animations','tables','processed']: (out/d).mkdir(parents=True,exist_ok=True)
+    if mode=='demo':
+        walk=ROOT/'data/demo/synthetic_walk.csv'; static=ROOT/'data/demo/synthetic_static.csv'; p,fs=read_csv(walk); st,fs0=read_csv(static)
+    else:
+        if not args.walk or not args.static: ap.error('Real mode requires --walk and --static from same participant')
+        walk,static=args.walk,args.static; p,fs=read_c3d(walk); st,fs0=read_c3d(static)
+    fs,fs0=round(fs,4),round(fs0,4)
+    if not 25<=fs<=1000: raise ValueError(f'Unexpected marker sample rate {fs}')
+    raw={k:v.copy() for k,v in p.items()}; p,ng=fill_short(p,REQUIRED,fs); st,ng0=fill_short(st,STATIC_REQUIRED,fs0)
+    for k in STATIC_REQUIRED:
+        if np.count_nonzero(np.isfinite(st[k]).all(axis=1))<max(3,len(st[k])*.5): raise ValueError('Insufficient static marker '+k)
+        st[k][~np.isfinite(st[k]).all(axis=1)]=np.nan
+    whole,win,offset=valid_slice(p,REQUIRED,fs,args.start,5.); p={k:v[whole] for k,v in p.items()}
+    # Fixed reference axes from the static pelvis; preserve original C3D coordinates separately.
+    ref=pelvis({k:np.nanmedian(v,axis=0) for k,v in st.items()}); p={k:v@ref for k,v in p.items()}; st={k:v@ref for k,v in st.items()}; q,r,mat=joint_angles(p,st)
+    fcgrid=np.arange(2.,min(20.,fs/2-1)+.01,.5); residual=np.array([np.sqrt(np.mean((q-lowpass(q,fs,f))**2,axis=0)) for f in fcgrid]); meanres=np.sqrt(np.mean(residual**2,axis=1)); tail=fcgrid>=.7*fcgrid[-1]; coeff=np.polyfit(fcgrid[tail],meanres[tail],1); intercept=coeff[1]; fc_est=float(fcgrid[np.argmin(np.abs(meanres-intercept))]); fc=float(args.cutoff if args.cutoff is not None else np.clip(fc_est,4,10))
+    qs=lowpass(q,fs,fc); v=deriv(q,fs); vpre=deriv(qs,fs); vpost=lowpass(v,fs,fc); a=deriv(v,fs); apre=deriv(vpre,fs); apost=lowpass(a,fs,fc)
+    fig,ax=plt.subplots(figsize=(8,4.2))
+    for i,k in enumerate(PARAMS): ax.plot(fcgrid,residual[:,i],alpha=.45,lw=.8,label=k)
+    ax.plot(fcgrid,meanres,color='black',lw=2,label='Combined RMS'); ax.plot(fcgrid,np.polyval(coeff,fcgrid),'--',color='gray',label='Tail fit'); ax.axhline(intercept,c='gray',ls=':'); ax.axvline(fc,c='#c33',ls='--',label=f'Used {fc:.1f} Hz'); ax.set(xlabel='Effective cutoff (Hz)',ylabel='Residual RMS (deg)',title=tag+' | cutoff selection'); ax.legend(ncol=3,fontsize=7); save(fig,out/'figures/04_residual_analysis.png')
+    fig,ax=plt.subplots(figsize=(8,4.2)); f,power=welch(q,fs=fs,nperseg=min(512,len(q)),axis=0); _,power2=welch(qs,fs=fs,nperseg=min(512,len(q)),axis=0); ax.semilogy(f,np.mean(power,axis=1),label='Raw angles'); ax.semilogy(f,np.mean(power2,axis=1),label='Filtered angles'); ax.axvline(fc,ls='--',c='#c33'); ax.set(xlim=(0,min(40,fs/2)),xlabel='Frequency (Hz)',ylabel='PSD (deg²/Hz)',title=tag+' | average power spectrum'); ax.legend(); save(fig,out/'figures/05_spectrum.png')
+    t=np.arange(len(q[win]))/fs; P={k:v[win] for k,v in p.items()}; R={k:v[win] for k,v in r.items()}; rawwin={k:v[offset:offset+len(t)] for k,v in raw.items()}; save_csv(out/'processed/raw_window_m.csv',rawwin,fs); save_csv(out/'processed/reference_window_m.csv',P,fs); visualize({k:v@ref for k,v in rawwin.items()},fs,out,tag,args.no_animation); frames_plot(P,R,out,tag)
+    for i,k in enumerate(PARAMS):
+        for folder,signals,labels,unit in [('angles',[q,qs],['Raw angle','Filtered angle'],'deg'),('velocity',[v,vpre,vpost],['Raw derivative','Filter then differentiate','Differentiate then filter'],'deg/s'),('acceleration',[a,apre,apost],['Raw second derivative','Filter then differentiate twice','Differentiate twice then filter'],'deg/s²')]:
+            fig,ax=plt.subplots(figsize=(8,3.8))
+            for j,(s,l) in enumerate(zip(signals,labels)): ax.plot(t,s[win,i],label=l,lw=1.6 if j else .85,alpha=1 if j else .62)
+            ax.set(xlabel='Time (s)',ylabel=unit,title=tag+' | '+k.replace('_',' ')); ax.legend(loc='best',fontsize=8); save(fig,out/'figures'/folder/(k+'.png'))
+    for name,y,unit in [('angles',qs,'deg'),('velocity',vpre,'deg/s'),('acceleration',apre,'deg/s²')]:
+        fig,ax=plt.subplots(4,2,figsize=(11,10),sharex=True)
+        for i,k in enumerate(PARAMS): a0=ax[i%4,i//4]; a0.plot(t,y[win,i],color='#d97706' if i<4 else '#1976b5'); a0.set_title(k); a0.set_ylabel(unit)
+        for a0 in ax[-1]: a0.set_xlabel('Time (s)')
+        fig.suptitle(tag+' | '+name); save(fig,out/'figures'/('overview_'+name+'.png'))
+    for name,signal in [('angles_raw',q),('angles_filtered',qs),('velocity_raw',v),('velocity_filter_first',vpre),('velocity_filter_last',vpost),('acceleration_raw',a),('acceleration_filter_first',apre),('acceleration_filter_last',apost)]:
+        df=pd.DataFrame(signal[win],columns=PARAMS); df.insert(0,'time_s',t); df.to_csv(out/'tables'/(name+'.csv'),index=False,float_format='%.6f')
+    np.savez_compressed(out/'processed/rotation_matrices.npz',time_s=t,**{k:x[win] for k,x in mat.items()},**R)
+    rms=lambda x:np.sqrt(np.mean(x*x,axis=0)); rows=[]; i0=round(.25*fs); sl=slice(win.start+i0,win.stop-i0)
+    for i,k in enumerate(PARAMS): rows.append(dict(parameter=k,min_deg=float(qs[win,i].min()),max_deg=float(qs[win,i].max()),rom_deg=float(np.ptp(qs[win,i])),velocity_raw_rms=float(rms(v[sl])[i]),velocity_method_difference_rms=float(rms((vpre-vpost)[sl])[i]),acc_raw_rms=float(rms(a[sl])[i]),acc_method_difference_rms=float(rms((apre-apost)[sl])[i]),acc_filtered_rms=float(rms(apre[sl])[i])))
+    pd.DataFrame(rows).to_csv(out/'tables/summary.csv',index=False,float_format='%.5f'); pd.DataFrame({'cutoff_hz':fcgrid,'combined_rms_deg':meanres,**{k:residual[:,i] for i,k in enumerate(PARAMS)}}).to_csv(out/'tables/cutoff_residuals.csv',index=False)
+    pd.DataFrame([{'marker':k,'location':LOC.get(k,'Check paper Table 3 / C3D description'),'valid_fraction':float(np.isfinite(v).all(axis=1).mean()),'used_in_tracking':k in REQUIRED} for k,v in raw.items()]).to_csv(out/'tables/marker_inventory.csv',index=False)
+    cycles=knee_cycles(P,R,qs[win],fs,out,tag)
+    meta=dict(mode=mode,walk=walk.name,static=static.name,sample_rate_hz=fs,window_start_s=offset/fs,window_duration_s=float(t[-1]),samples=len(t),raw_marker_labels=len(raw),tracking_marker_labels=len(REQUIRED),interpolated_marker_frames_total=ng,static_interpolated_marker_frames=ng0,cutoff_estimate_hz=fc_est,effective_cutoff_hz=fc,single_pass_order=2,knee_cycles=cycles,limitations=['GTR hip proxy','foot triangle includes ankle marker','heel event proxy, no force validation','Cardan rates not angular velocity vector'])
+    (out/'tables/metadata.json').write_text(json.dumps(meta,indent=2),encoding='utf-8')
+    with (out/'report_values.tex').open('w',encoding='utf-8') as f0:
+        for k,x in [('DataMode',tag),('Fs',f'{fs:g}'),('Fc',f'{fc:.2f}'),('FcEstimate',f'{fc_est:.2f}'),('NFrames',str(len(t))),('NMarkers',str(len(raw))),('NTracking',str(len(REQUIRED))),('WindowStart',f'{offset/fs:.2f}'),('Interpolated',str(ng))]: f0.write('\\newcommand{\\'+k+'}{'+x+'}\n')
+        f0.write('\\newcommand{\\WalkFile}{'+walk.name.replace('_',r'\_')+'}\n'); f0.write('\\newcommand{\\StaticFile}{'+static.name.replace('_',r'\_')+'}\n')
+        f0.write('\\newcommand{\\SummaryRows}{%\n')
+        for row in rows: f0.write(r'\lr{'+row['parameter'].replace('_',r'\_')+'} & '+ ' & '.join(f'{row[k]:.2f}' for k in ['min_deg','max_deg','rom_deg','velocity_method_difference_rms','acc_method_difference_rms'])+r'\\'+'\n')
+        f0.write('}\n\\newcommand{\\KneeRows}{%\n')
+        for rec in cycles: f0.write(r'\lr{'+rec['side']+'} & '+' & '.join(f'{rec[k]:.2f}' if isinstance(rec[k],float) else str(rec[k]) for k in ['cycles','mean_min_deg','mean_peak_deg','peak_phase_percent','mean_period_s'])+r'\\'+'\n')
+        if not cycles: f0.write(r'\multicolumn{6}{c}{No complete cycles}\\'+'\n')
+        f0.write('}\n')
+    print(json.dumps(meta,indent=2)); print('Saved:',out)
+if __name__=='__main__': main()

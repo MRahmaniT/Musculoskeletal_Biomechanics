@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.DS_Store
+# Local instructor files and downloaded raw data
+HW01_Gait_Kinematics/materials/*.pdf
+HW01_Gait_Kinematics/data/raw/
+HW01_Gait_Kinematics/data/demo/
+# Reproducible analysis outputs
+HW01_Gait_Kinematics/results/demo/
+HW01_Gait_Kinematics/results/real/
+# LaTeX build files
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+HW01_Gait_Kinematics/report/*.pdf
