@@ -47,7 +47,7 @@ The example filenames must be replaced with actual matched walking/static trials
 
 ## Report
 
-After generating results, compile `report/main.tex` with XeLaTeX twice (xepersian and DejaVu Sans required). The report reads figures and values directly from the results directory.
+The expanded Persian report follows the supplied homework template, includes all 33 figures, and uses B Nazanin and Times New Roman (Amiri/Tinos fallback). See the [report build guide](report/README.md). After generating results, run `xelatex -halt-on-error main.tex` twice from `report/`. The report reads figures and values from `../results/demo/`. The GitHub Actions workflow also attempts a PDF build using fallback fonts.
 
 ## References
 
