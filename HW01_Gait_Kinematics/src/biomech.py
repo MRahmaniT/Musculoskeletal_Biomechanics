@@ -1,5 +1,5 @@
 """Marker-based educational gait analysis. All rotations map local to global.
-Convention: local X right, Y anterior, Z superior; intrinsic XYZ Cardan.
+Convention: local X right, Y anterior, Z superior; SciPy's extrinsic XYZ Cardan.
 """
 from pathlib import Path
 import numpy as np
