@@ -1,6 +1,6 @@
 # Persian homework report
 
-The expanded report in [main.tex](main.tex) uses the supplied [HomeWorkTemplate.sty](HomeWorkTemplate.sty), the original five-question organization and all 33 generated figures.
+The expanded Persian report in [main.tex](main.tex) uses the supplied [HomeWorkTemplate.sty](HomeWorkTemplate.sty), preserves the original five-question organization, and uses the new brief/complete result format. Report figures are read from `results/<mode>/figures/brief/`; selected complete annotated figures are included for quality control.
 
 ## Build locally
 
@@ -27,7 +27,7 @@ To keep the public repository free of student identifiers, create an untracked `
 
 Place the original university logo in `report/assets/Sharif_logo.png` locally if desired; the header otherwise displays the university name. No font files or instructor-supplied logo assets are redistributed.
 
-The report references generated `../results/demo/` tables and figures. For verified experimental results, re-run the real-mode analysis and build from report/ with the following override:
+The report references generated `../results/demo/` tables and the brief/complete figure directories. For verified experimental results, run `src/validate_c3d_pair.py` on a matched walking/static pair, re-run the real-mode analysis, and build from report/ with the following override:
 
 ```bash
 xelatex -jobname=real_report '\def\ResultDir{../results/real}\input{main.tex}'
