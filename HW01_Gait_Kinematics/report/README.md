@@ -1,42 +1,18 @@
 # Persian homework report
 
-The expanded Persian report in [main.tex](main.tex) uses the supplied [HomeWorkTemplate.sty](HomeWorkTemplate.sty), preserves the original five-question organization, and uses the new brief/complete result format. Report figures are read from `results/<mode>/figures/brief/`; selected complete annotated figures are included for quality control.
-
-## Build locally
-
-From the repository root:
+`main.tex` uses the supplied `HomeWorkTemplate.sty`. Generate measured observations and figures with the [homework instructions](../README.md), then run these commands from this directory.
 
 ```bash
-cd HW01_Gait_Kinematics
-python -m pip install -r requirements.txt
-python src/make_demo.py
-python src/analyze.py --mode demo --no-animation
-cd report
-xelatex -halt-on-error main.tex
-xelatex -halt-on-error main.tex
+xelatex -interaction=nonstopmode -halt-on-error main.tex
+xelatex -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-The resulting file is `report/main.pdf`. Install XeLaTeX, xepersian, and the usual LaTeX packages. The requested fonts are **B Nazanin** for Persian and **Times New Roman** for Latin text. If unavailable, Amiri and Tinos are used respectively; DejaVu Sans Mono is used for code. The optional newtxmath package provides Times-style mathematics.
+The report reads `../results/real/` and writes `main.pdf`. XeLaTeX, xepersian, and supporting LaTeX packages are required. The report uses B Nazanin and Times New Roman when installed, with Amiri and Tinos as fallbacks.
 
-To keep the public repository free of student identifiers, create an untracked `student.tex` next to main.tex containing your own identifier, for example:
+To include a student number locally, create an ignored `student.tex` next to `main.tex` with `\newcommand{\StudentID}{\lr{YOUR-STUDENT-NUMBER}}`. Place the university logo at `report/assets/Sharif_logo.png` to populate the top header. The template uses a university name if the image is absent.
 
-```latex
-\newcommand{\StudentID}{YOUR-STUDENT-NUMBER}
-
-```
-
-Place the original university logo in `report/assets/Sharif_logo.png` locally if desired; the header otherwise displays the university name. No font files or instructor-supplied logo assets are redistributed.
-
-The report references generated `../results/demo/` tables and the brief/complete figure directories. For verified experimental results, run `src/validate_c3d_pair.py` on a matched walking/static pair, re-run the real-mode analysis, and build from report/ with the following override:
+For the CI fixture, generate synthetic results in `../results/demo/` and compile twice with the explicit directory override.
 
 ```bash
-xelatex -jobname=real_report '\def\ResultDir{../results/real}\input{main.tex}'
-xelatex -jobname=real_report '\def\ResultDir{../results/real}\input{main.tex}'
-
+xelatex -jobname=demo_report -halt-on-error '\def\ResultDir{../results/demo}\input{main.tex}'
 ```
-
-The synthetic report is not evidence from human measurements; the real C3D pipeline and clinical interpretation require separate validation.
-
-## راهنمای فارسی
-
-ابتدا داده مصنوعی و نمودارها را مطابق راهنمای پروژه تولید کنید. سپس در پوشه report دو بار دستور XeLaTeX را اجرا کنید. در صورت نصب فونت‌های اصلی، از B Nazanin و Times New Roman استفاده می‌شود؛ در غیر این صورت فونت‌های Amiri و Tinos جایگزین می‌شوند. شماره دانشجویی را در فایل محلی student.tex و لوگو را در مسیر assets/Sharif_logo.png قرار دهید. خروجی نمونه مصنوعی است و نتیجه تجربی محسوب نمی‌شود.

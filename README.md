@@ -6,7 +6,7 @@ Course projects and computational assignments in musculoskeletal biomechanics, M
 
 | Assignment | Topic | Implementation | Status |
 | --- | --- | --- | --- |
-| [HW01](HW01_Gait_Kinematics/) | Gait kinematics and motion capture | Python, NumPy, SciPy, Matplotlib, LaTeX | Synthetic demo tested; experimental C3D validation pending |
+| [HW01](HW01_Gait_Kinematics/) | Gait kinematics and motion capture | Python, NumPy, SciPy, Matplotlib, LaTeX | Measured C3D trial validated and analyzed |
 
 ## HW01 — Gait kinematics
 
@@ -25,7 +25,7 @@ python src/make_demo.py
 python src/analyze.py --mode demo
 ```
 
-The reproducible demo workflow generates raw synthetic CSVs, all figures, tables and animation as GitHub Actions artifacts. The repository includes a compact preview and summary. Measured experimental data must be obtained from the cited public dataset; lecture PDFs remain local to the course.
+The [measured-data workflow](HW01_Gait_Kinematics/README.md#reproduce-the-measured-analysis) retrieves a matched walking and static C3D pair with a 3.5 MB transfer and reproduces the submitted report. GitHub Actions runs the synthetic regression fixture and uploads its labeled outputs.
 
 ## Repository workflow
 

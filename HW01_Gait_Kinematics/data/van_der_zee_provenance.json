@@ -1,11 +1,23 @@
 {
   "dataset_title": "Level 1 - C3D files",
   "dataset_doi": "10.6084/m9.figshare.19718500.v1",
-  "publication_doi": "10.1371/journal.pone.0266185",
+  "publication_doi": "10.1038/s41597-022-01817-1",
   "figshare_api_record": "https://api.figshare.com/v2/articles/19718500",
   "published": "2022-11-14",
   "license": "CC0",
   "content": "Raw C3D marker positions and ground reaction forces",
+  "report_selection": {
+    "participant": "p1",
+    "condition": "Trial 20; treadmill at 1.25 m/s, preferred step length and frequency",
+    "archive_file": "https://ndownloader.figshare.com/files/35020438",
+    "archive_size_bytes": 1068577264,
+    "walking_member": "Level 1 - C3D files/p1_c3dfiles/p1_trial20.c3d",
+    "walking_sha256": "ecc9a259e6a109d2efc99c8a2b30c0acba8559430b8fd32271601c1fb19789e4",
+    "static_member": "Level 1 - C3D files/p1_c3dfiles/p1_standing_1.c3d",
+    "static_sha256": "8c059a48be788da20073e76296a2f62f21b9374e24fa7d4f1a8acfb1e831dd1b",
+    "window_start_s": 10,
+    "window_end_s": 15
+  },
   "marker_sampling_rate_hz": 120,
   "analog_sampling_rate_hz": 1200,
   "marker_labels": [

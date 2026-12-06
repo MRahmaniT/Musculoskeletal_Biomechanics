@@ -1,6 +1,6 @@
 """Run all five homework parts. Real and synthetic outputs never mix."""
 from pathlib import Path
-import argparse,json,shutil
+import argparse,hashlib,json,shutil
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -32,7 +32,8 @@ def sync_analytic_figures(out,brief,complete):
         rel=src.relative_to(out/'figures')
         (brief/rel.parent).mkdir(parents=True,exist_ok=True); (complete/rel.parent).mkdir(parents=True,exist_ok=True)
         shutil.copy2(src,brief/rel)
-        if not (complete/rel).exists(): shutil.copy2(src,complete/rel)
+        if rel.as_posix() not in {'01_marker_locations.png', '02_trajectories.png', '03_local_frames.png'}:
+            shutil.copy2(src,complete/rel)
 def visualize(p,fs,out,tag,no_animation):
     brief,complete=variant_dirs(out)
     keys=list(p); xyz=np.stack([p[k] for k in keys],axis=1); n=len(xyz)
@@ -95,28 +96,79 @@ def frames_plot(p,r,out,tag):
         o=np.mean([p[a][i] for a in markers],axis=0); ax.scatter(*o,c='#555555',s=18); ax.text(*o,k,fontsize=8,bbox=dict(boxstyle='round,pad=.15',fc='white',alpha=.7,ec='none'))
         for j,c in enumerate(['#c33','#298b3a','#2368b4']): ax.quiver(*o,*r[k][i,:,j],length=.12,color=c,normalize=True)
     ax.set(xlabel='X (m)',ylabel='Y (m)',zlabel='Z (m)',title=tag+' | local axes | complete annotation'); ax.set_box_aspect((.65,.65,1)); ax.view_init(12,-55); save(fig,complete/'03_local_frames.png')
-def knee_cycles(p,r,q,fs,out,tag):
+def force_onsets(path, raw, fs, offset, n):
+    """Return contact onsets for the two belts in the Van der Zee C3D."""
+    import ezc3d
+
+    c3d = ezc3d.c3d(str(path), extract_forceplat_data=True)
+    analog_rate = float(c3d['parameters']['ANALOG']['RATE']['value'][0])
+    platforms = c3d['data']['platform']
+    if len(platforms) != 2 or analog_rate < fs:
+        raise ValueError('Force events require two synchronized treadmill belts')
+    # Assign the two belt centers to the same lateral ordering as the heels.
+    ordered_belts = sorted(enumerate(platforms, 1), key=lambda belt: belt[1]['corners'][0].mean())
+    ordered_sides = sorted(SIDES, key=lambda side: np.nanmedian(raw[side+'CAL'][:, 0]))
+    start, end = offset/fs, (offset+n-1)/fs
+    onsets = {}
+    for side, (belt_number, platform) in zip(ordered_sides, ordered_belts):
+        vertical = np.asarray(platform['force'][2])
+        if platform['unit_force'] != 'N' or not np.isclose(len(vertical)/analog_rate, c3d['data']['points'].shape[2]/fs):
+            raise ValueError('Unexpected force unit or time base')
+        above = lowpass(vertical, analog_rate, 20.) > 20.
+        edges = np.diff(np.r_[False, above, False].astype(int))
+        rising, falling = np.flatnonzero(edges == 1), np.flatnonzero(edges == -1)
+        times = rising[(falling-rising)/analog_rate >= .15] / analog_rate
+        onsets[side] = (belt_number, times[(times >= start) & (times <= end)] - start)
+    return onsets
+
+
+def knee_cycles(p,r,q,fs,out,tag,contacts=None):
     fig,ax=plt.subplots(1,2,figsize=(11,4),sharey=True); records=[]; rows=[]
+    events = []
+    phase = np.arange(101)
+    time = np.arange(len(q))/fs
     for si,s in enumerate(SIDES):
         heel=lowpass(np.sum((p[s+'CAL']-p['SACR'])*r['pelvis'][:,:,1],axis=1),fs,5)
         peaks,_=find_peaks(heel,distance=round(.65*fs),prominence=max(.025,.12*np.ptp(heel))); idx=si*4+1; cycles=[]; periods=[]
-        for a,b in zip(peaks[:-1],peaks[1:]):
-            if .65<=(b-a)/fs<=1.8:
-                cy=np.interp(np.linspace(0,100,101),np.linspace(0,100,b-a+1),q[a:b+1,idx]); cycles.append(cy); periods.append((b-a)/fs); ax[si].plot(np.arange(101),cy,color='#8a9ba8',alpha=.5,lw=.9)
+        if contacts is None:
+            strikes = time[peaks]
+        else:
+            belt, candidates = contacts[s]
+            strikes = []
+            used = set()
+            for peak in time[peaks]:
+                if not len(candidates):
+                    break
+                nearest = int(np.argmin(np.abs(candidates-peak)))
+                onset = candidates[nearest]
+                if nearest not in used and abs(onset-peak) <= .12:
+                    used.add(nearest)
+                    strikes.append(onset)
+                    events.append(dict(side=s, belt=belt, force_onset_s=onset,
+                                       heel_peak_s=peak, difference_ms=1000*(onset-peak)))
+        for a,b in zip(strikes[:-1],strikes[1:]):
+            if .65<=b-a<=1.8:
+                # Preserve the sub-frame analog timing when normalizing marker angles.
+                cy=np.interp(np.linspace(a,b,101),time,q[:,idx]); cycles.append(cy); periods.append(b-a); ax[si].plot(phase,cy,color='#8a9ba8',alpha=.5,lw=.9)
         if cycles:
             y=np.array(cycles); m=y.mean(0); sd=y.std(0); ax[si].plot(np.arange(101),m,c='#154c79',lw=2,label='Mean'); ax[si].fill_between(np.arange(101),m-sd,m+sd,color='#154c79',alpha=.15,label='±1 SD'); ax[si].legend(fontsize=8)
             records.append(dict(side=s,cycles=len(y),mean_peak_deg=float(m.max()),mean_min_deg=float(m.min()),peak_phase_percent=int(m.argmax()),mean_period_s=float(np.mean(periods))))
             for j in range(101): rows.append(dict(side=s,cycle_percent=j,mean_deg=m[j],sd_deg=sd[j]))
         else: ax[si].text(.5,.5,'No complete detected cycles',transform=ax[si].transAxes,ha='center')
-        ax[si].set_title(s+' knee'); ax[si].set_xlabel('Approx. gait cycle (%)'); ax[si].set_ylabel('Flexion (deg)')
-    fig.suptitle(tag+' | heel-position event proxy; reference: Fukuchi et al., Fig. 2G'); save(fig,out/'figures/06_knee_cycles.png')
+        ax[si].set_title(s+' knee'); ax[si].set_xlabel('Gait cycle (%)' if contacts is not None else 'Approx. gait cycle (%)'); ax[si].set_ylabel('Flexion (deg)')
+    event_label = 'force onset matched to heel motion' if contacts is not None else 'heel-position event proxy'
+    fig.suptitle(tag+' | Knee flexion | '+event_label); save(fig,out/'figures/06_knee_cycles.png')
+    pd.DataFrame(events,columns=['side','belt','force_onset_s','heel_peak_s','difference_ms']).to_csv(out/'tables/gait_events.csv',index=False,float_format='%.6f')
     pd.DataFrame(records,columns=['side','cycles','mean_peak_deg','mean_min_deg','peak_phase_percent','mean_period_s']).to_csv(out/'tables/knee_cycle_metrics.csv',index=False)
     pd.DataFrame(rows,columns=['side','cycle_percent','mean_deg','sd_deg']).to_csv(out/'tables/knee_cycles.csv',index=False)
-    return records
+    return records, events
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--mode',choices=['demo','real'],required=True); ap.add_argument('--walk',type=Path); ap.add_argument('--static',type=Path); ap.add_argument('--start',type=float,default=1.); ap.add_argument('--cutoff',type=float); ap.add_argument('--no-animation',action='store_true'); args=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--mode',choices=['demo','real'],required=True); ap.add_argument('--walk',type=Path); ap.add_argument('--static',type=Path); ap.add_argument('--start',type=float,default=1.); ap.add_argument('--cutoff',type=float); ap.add_argument('--no-animation',action='store_true')
+    ap.add_argument('--force-events', action='store_true', help='Use synchronized force onsets from a Van der Zee C3D')
+    args=ap.parse_args()
     if args.start<0: ap.error('--start must be nonnegative')
+    if args.force_events and args.mode != 'real': ap.error('--force-events requires real mode')
     mode=args.mode; out=ROOT/'results'/mode; tag='SYNTHETIC DEMO' if mode=='demo' else 'MEASURED C3D'
     for d in ['figures/angles','figures/velocity','figures/acceleration','animations','tables','processed']: (out/d).mkdir(parents=True,exist_ok=True)
     brief,complete=variant_dirs(out)
@@ -131,7 +183,10 @@ def main():
     for k in STATIC_REQUIRED:
         if np.count_nonzero(np.isfinite(st[k]).all(axis=1))<max(3,len(st[k])*.5): raise ValueError('Insufficient static marker '+k)
         st[k][~np.isfinite(st[k]).all(axis=1)]=np.nan
-    whole,win,offset=valid_slice(p,REQUIRED,fs,args.start,5.); p={k:v[whole] for k,v in p.items()}
+    whole,win,offset=valid_slice(p,REQUIRED,fs,args.start,5.)
+    input_window = slice(offset, offset+win.stop-win.start)
+    window_repairs = int(sum(np.count_nonzero(~np.isfinite(raw[k][input_window]).all(axis=1)) for k in REQUIRED))
+    p={k:v[whole] for k,v in p.items()}
     # Fixed reference axes from the static pelvis; preserve original C3D coordinates separately.
     ref=pelvis({k:np.nanmedian(v,axis=0) for k,v in st.items()}); p={k:v@ref for k,v in p.items()}; st={k:v@ref for k,v in st.items()}; q,r,mat=joint_angles(p,st)
     fcgrid=np.arange(2.,min(20.,fs/2-1)+.01,.5); residual=np.array([np.sqrt(np.mean((q-lowpass(q,fs,f))**2,axis=0)) for f in fcgrid]); meanres=np.sqrt(np.mean(residual**2,axis=1)); tail=fcgrid>=.7*fcgrid[-1]; coeff=np.polyfit(fcgrid[tail],meanres[tail],1); intercept=coeff[1]; fc_est=float(fcgrid[np.argmin(np.abs(meanres-intercept))]); fc=float(args.cutoff if args.cutoff is not None else np.clip(fc_est,4,10))
@@ -155,14 +210,45 @@ def main():
         df=pd.DataFrame(signal[win],columns=PARAMS); df.insert(0,'time_s',t); df.to_csv(out/'tables'/(name+'.csv'),index=False,float_format='%.6f')
     np.savez_compressed(out/'processed/rotation_matrices.npz',time_s=t,**{k:x[win] for k,x in mat.items()},**R)
     rms=lambda x:np.sqrt(np.mean(x*x,axis=0)); rows=[]; i0=round(.25*fs); sl=slice(win.start+i0,win.stop-i0)
-    for i,k in enumerate(PARAMS): rows.append(dict(parameter=k,min_deg=float(qs[win,i].min()),max_deg=float(qs[win,i].max()),rom_deg=float(np.ptp(qs[win,i])),velocity_raw_rms=float(rms(v[sl])[i]),velocity_method_difference_rms=float(rms((vpre-vpost)[sl])[i]),acc_raw_rms=float(rms(a[sl])[i]),acc_method_difference_rms=float(rms((apre-apost)[sl])[i]),acc_filtered_rms=float(rms(apre[sl])[i])))
+    for i,k in enumerate(PARAMS): rows.append(dict(parameter=k,min_deg=float(qs[win,i].min()),max_deg=float(qs[win,i].max()),rom_deg=float(np.ptp(qs[win,i])),velocity_raw_rms=float(rms(v[sl])[i]),velocity_filtered_rms=float(rms(vpre[sl])[i]),velocity_method_difference_rms=float(rms((vpre-vpost)[sl])[i]),acc_raw_rms=float(rms(a[sl])[i]),acc_method_difference_rms=float(rms((apre-apost)[sl])[i]),acc_filtered_rms=float(rms(apre[sl])[i])))
     pd.DataFrame(rows).to_csv(out/'tables/summary.csv',index=False,float_format='%.5f'); pd.DataFrame({'cutoff_hz':fcgrid,'combined_rms_deg':meanres,**{k:residual[:,i] for i,k in enumerate(PARAMS)}}).to_csv(out/'tables/cutoff_residuals.csv',index=False)
     pd.DataFrame([{'marker':k,'location':LOC.get(k,'Check paper Table 3 / C3D description'),'valid_fraction':float(np.isfinite(v).all(axis=1).mean()),'used_in_tracking':k in REQUIRED} for k,v in raw.items()]).to_csv(out/'tables/marker_inventory.csv',index=False)
-    cycles=knee_cycles(P,R,qs[win],fs,out,tag)
-    meta=dict(mode=mode,walk=walk.name,static=static.name,sample_rate_hz=fs,window_start_s=offset/fs,window_duration_s=float(t[-1]),samples=len(t),raw_marker_labels=len(raw),tracking_marker_labels=len(REQUIRED),interpolated_marker_frames_total=ng,static_interpolated_marker_frames=ng0,cutoff_estimate_hz=fc_est,effective_cutoff_hz=fc,single_pass_order=2,figure_variants={'brief':'figures/brief/ (also copied to legacy figures/ paths)','complete':'figures/complete/'},dataset_provenance={'name':'Van der Zee, Mundinger & Kuo (2022)','doi':'10.6084/m9.figshare.19718500.v1','publication_doi':'10.1371/journal.pone.0266185','figshare_api':'https://api.figshare.com/v2/articles/19718500','license':'CC0','marker_rate_hz':120,'axis_note':'C3D global laboratory coordinates; this pipeline rotates into a documented right/anterior/superior analysis frame'},limitations=['GTR hip proxy','foot triangle includes ankle marker','heel event proxy, no force validation','Cardan rates not angular velocity vector'])
+    contacts = force_onsets(walk, rawwin, fs, offset, len(t)) if args.force_events else None
+    cycles, events = knee_cycles(P,R,qs[win],fs,out,tag,contacts)
+    if args.force_events and len(cycles) != len(SIDES):
+        raise ValueError('The selected window lacks a complete force-matched cycle for each leg')
+    rotations = (*R.values(), *(x[win] for x in mat.values()))
+    orth_error = max(np.max(np.abs(x.transpose(0,2,1)@x-np.eye(3))) for x in rotations)
+    det_error = max(np.max(np.abs(np.linalg.det(x)-1)) for x in rotations)
+    if max(orth_error, det_error) > 1e-8:
+        raise ValueError('Segment or joint matrices are not proper rotations')
+    if mode == 'real':
+        with (ROOT/'data/van_der_zee_provenance.json').open(encoding='utf-8') as file:
+            specification = json.load(file)
+        provenance = dict(name='Van der Zee, Mundinger & Kuo (2022)', doi=specification['dataset_doi'],
+                          publication_doi=specification['publication_doi'],
+                          license=specification['license'], marker_rate_hz=specification['marker_sampling_rate_hz'])
+    else:
+        provenance = dict(name='Deterministic synthetic test fixture', generator='src/make_demo.py')
+    meta=dict(mode=mode,walk=walk.name,static=static.name,sample_rate_hz=fs,
+              walk_sha256=hashlib.sha256(walk.read_bytes()).hexdigest(),
+              static_sha256=hashlib.sha256(static.read_bytes()).hexdigest(),
+              window_start_s=offset/fs,window_duration_s=float(t[-1]),samples=len(t),
+              raw_marker_labels=len(raw),tracking_marker_labels=len(REQUIRED),
+              interpolated_marker_frames_total=ng,interpolated_marker_frames_window=window_repairs,
+              static_interpolated_marker_frames=ng0,cutoff_estimate_hz=fc_est,effective_cutoff_hz=fc,
+              single_pass_order=2,rotation_orthogonality_error=float(orth_error),rotation_determinant_error=float(det_error),
+              event_method='vertical belt force matched to ipsilateral heel peak' if args.force_events else 'heel-position proxy',
+              matched_force_onsets=len(events),figure_variants={'brief':'figures/brief/','complete':'figures/complete/'},
+              dataset_provenance=provenance,limitations=['GTR hip proxy','foot triangle includes ankle marker','Cardan rates not angular velocity vector'])
     (out/'tables/metadata.json').write_text(json.dumps(meta,indent=2),encoding='utf-8')
     with (out/'report_values.tex').open('w',encoding='utf-8') as f0:
-        for k,x in [('DataMode',tag),('Fs',f'{fs:g}'),('Fc',f'{fc:.2f}'),('FcEstimate',f'{fc_est:.2f}'),('NFrames',str(len(t))),('NMarkers',str(len(raw))),('NTracking',str(len(REQUIRED))),('WindowStart',f'{offset/fs:.2f}'),('Interpolated',str(ng))]: f0.write('\\newcommand{\\'+k+'}{'+x+'}\n')
+        scalar_values = dict(DataMode=tag, ResultMode=mode, Fs=f'{fs:g}', Fc=f'{fc:.2f}', FcEstimate=f'{fc_est:.2f}',
+                             NFrames=len(t), NMarkers=len(raw), NTracking=len(REQUIRED), WindowStart=f'{offset/fs:.2f}',
+                             WindowEnd=f'{(offset+len(t)-1)/fs:.2f}', WindowDuration=f'{t[-1]:.2f}',
+                             Interpolated=window_repairs, OrthError=f'{orth_error:.2e}', DetError=f'{det_error:.2e}',
+                             ForceEventCount=len(events), ForceMaxDelta=f'{max((abs(x["difference_ms"]) for x in events), default=0):.0f}')
+        for key, value in scalar_values.items(): f0.write(f'\\newcommand{{\\{key}}}{{{value}}}\n')
         f0.write('\\newcommand{\\WalkFile}{'+walk.name.replace('_',r'\_')+'}\n'); f0.write('\\newcommand{\\StaticFile}{'+static.name.replace('_',r'\_')+'}\n')
         f0.write('\\newcommand{\\SummaryRows}{%\n')
         for row in rows: f0.write(r'\lr{'+row['parameter'].replace('_',r'\_')+'} & '+ ' & '.join(f'{row[k]:.2f}' for k in ['min_deg','max_deg','rom_deg','velocity_method_difference_rms','acc_method_difference_rms'])+r'\\'+'\n')

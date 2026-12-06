@@ -4,9 +4,9 @@ Musculoskeletal Biomechanics | Sharif University of Technology
 
 [Persian instructions](README_FA.md) · [Persian LaTeX report](report/main.tex) · [Data provenance](data/README.md) · [Course material index](materials/README.md)
 
-> **Status:** The synthetic demonstration was executed and numerical smoke tests passed. Actual C3D trials have not been downloaded or validated. Synthetic trajectories are not experimental or clinical evidence.
+> The report analyzes measured human motion capture from Van der Zee et al. (2022), participant P1, treadmill trial 20 at 1.25 m/s, with matching static calibration. The five-second window contains 601 marker frames and required no interpolation.
 
-## Demo preview
+## Synthetic test preview
 
 ![Bilateral filtered joint-angle preview — synthetic demo](results/previews/overview_angles.svg)
 
@@ -20,7 +20,7 @@ Musculoskeletal Biomechanics | Sharif University of Technology
 - Angular parameter rates and second derivatives; zero-phase Butterworth filter and residual-based cutoff selection.
 - Knee gait-cycle analysis, comparison with healthy-gait literature and model limitations.
 
-## Run locally
+## Reproduce the measured analysis
 
 ```bash
 cd HW01_Gait_Kinematics
@@ -28,26 +28,31 @@ python -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python src/test_pipeline.py
-python src/make_demo.py
-python src/analyze.py --mode demo
+python src/get_data.py --selected
+python src/validate_c3d_pair.py --start 10 \
+  --walk data/raw/p1_trial20.c3d --static data/raw/p1_standing_1.c3d
+python src/analyze.py --mode real --start 10 --force-events \
+  --walk data/raw/p1_trial20.c3d --static data/raw/p1_standing_1.c3d
+python src/test_outputs.py --mode real
 ```
 
 On Windows use `.venv\Scripts\Activate.ps1`. Install FFmpeg for MP4; otherwise the animation writer uses GIF. To skip animation use `--no-animation`.
 
-The complete generated output is in `results/demo/`: 33 PNG plots, animation, CSV tables, rotation matrices, and LaTeX values. Raw synthetic CSV files are generated in `data/demo/`.
+`--selected` transfers about 3.5 MB from the public archive. Measured output includes 33 plots per figure set, two animation variants, CSV tables, rotation matrices, and LaTeX values under `results/real/`. The gait-event CSV records force-based contact times and their agreement with heel motion.
 
-## Experimental data
+## Synthetic regression test
 
 ```bash
-python src/get_data.py --download
-python src/analyze.py --mode real --walk data/raw/WALK.c3d --static data/raw/STATIC.c3d
+python src/make_demo.py
+python src/analyze.py --mode demo
+python src/test_outputs.py
 ```
 
-The example filenames must be replaced with actual matched walking/static trials. See [data provenance](data/README.md) and [Persian instructions](README_FA.md) for archive extraction, labels and validation. Experimental outputs are written separately to `results/real/`.
+This test saves the generated fixture in `data/demo/` and outputs labeled `SYNTHETIC DEMO` in `results/demo/`.
 
 ## Report
 
-The expanded Persian report follows the supplied homework template, includes all 33 figures, and uses B Nazanin and Times New Roman (Amiri/Tinos fallback). See the [report build guide](report/README.md). After generating results, run `xelatex -halt-on-error main.tex` twice from `report/`. The report reads figures and values from `../results/demo/`. The GitHub Actions workflow also attempts a PDF build using fallback fonts.
+The Persian report uses the homework template, selected quality-control figures, and the measured values from `../results/real/`. Run `xelatex -halt-on-error main.tex` twice from `report/`. The [report build guide](report/README.md) covers fonts, local cover assets, and the synthetic CI build.
 
 ## References
 
