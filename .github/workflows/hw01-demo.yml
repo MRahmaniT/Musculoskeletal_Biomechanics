@@ -35,6 +35,8 @@ jobs:
         run: python src/make_demo.py
       - name: Run analysis and produce figures and animation
         run: python src/analyze.py --mode demo
+      - name: Validate visual variants and provenance metadata
+        run: python src/test_outputs.py
       - name: Upload synthetic demo output
         uses: actions/upload-artifact@v4
         with:
