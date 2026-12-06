@@ -19,7 +19,22 @@ for s in SIDES:
         for i in [1,2,3]: LOC[s+seg+str(i)]=side+' '+('thigh' if seg=='TH' else 'shank')+f' cluster marker {i}'
 def save(fig,path):
     fig.tight_layout(); fig.savefig(path,bbox_inches='tight'); plt.close(fig)
+def variant_dirs(out):
+    brief=out/'figures'/'brief'; complete=out/'figures'/'complete'
+    for d in (brief,complete):
+        (d/'angles').mkdir(parents=True,exist_ok=True); (d/'velocity').mkdir(parents=True,exist_ok=True); (d/'acceleration').mkdir(parents=True,exist_ok=True)
+    (out/'animations'/'brief').mkdir(parents=True,exist_ok=True); (out/'animations'/'complete').mkdir(parents=True,exist_ok=True)
+    return brief,complete
+def sync_analytic_figures(out,brief,complete):
+    """Keep legacy report paths, and mirror analytical plots into both variants."""
+    for src in (out/'figures').rglob('*.png'):
+        if 'brief' in src.parts or 'complete' in src.parts: continue
+        rel=src.relative_to(out/'figures')
+        (brief/rel.parent).mkdir(parents=True,exist_ok=True); (complete/rel.parent).mkdir(parents=True,exist_ok=True)
+        shutil.copy2(src,brief/rel)
+        if not (complete/rel).exists(): shutil.copy2(src,complete/rel)
 def visualize(p,fs,out,tag,no_animation):
+    brief,complete=variant_dirs(out)
     keys=list(p); xyz=np.stack([p[k] for k in keys],axis=1); n=len(xyz)
     valid=xyz[np.isfinite(xyz).all(axis=2)]; lo=valid.min(0); hi=valid.max(0); span=np.maximum(hi-lo,.1); mid=(lo+hi)/2
     colors=['#d97706' if k.startswith('R') else '#1976b5' if k.startswith('L') else '#555555' for k in keys]
@@ -32,33 +47,54 @@ def visualize(p,fs,out,tag,no_animation):
         ax.set_box_aspect(span); ax.set(xlabel='Right X (m)',ylabel='Anterior Y (m)',zlabel='Superior Z (m)'); ax.view_init(elev=15,azim=-55)
     fig=plt.figure(figsize=(10,7)); ax=fig.add_subplot(111,projection='3d'); setup(ax); q=xyz[n//2]; ax.scatter(*q.T,c=colors,s=20)
     for a,b in links: ax.plot(*q[[a,b]].T,c='#85919a',lw=1)
+    ax.set_title(tag+' | Marker locations | brief'); save(fig,out/'figures/01_marker_locations.png'); shutil.copy2(out/'figures/01_marker_locations.png',brief/'01_marker_locations.png')
+    fig=plt.figure(figsize=(13,9)); ax=fig.add_subplot(111,projection='3d'); setup(ax); ax.scatter(*q.T,c=colors,s=28)
+    for a,b in links: ax.plot(*q[[a,b]].T,c='#85919a',lw=1.2)
     for i,k in enumerate(keys):
-        if np.isfinite(q[i]).all(): ax.text(*q[i],k,fontsize=6)
-    ax.set_title(tag+' | Marker locations'); save(fig,out/'figures/01_marker_locations.png')
+        if np.isfinite(q[i]).all(): ax.text(*q[i],k,fontsize=7,ha='left',va='bottom',bbox=dict(boxstyle='round,pad=.15',fc='white',alpha=.65,ec='none'))
+    ax.set_title(tag+' | Marker locations | complete annotation'); save(fig,complete/'01_marker_locations.png')
     fig,axes=plt.subplots(1,2,figsize=(11,6))
     for ax,(u,v,name) in zip(axes,[(0,2,'Frontal'),(1,2,'Sagittal')]):
         for i,k in enumerate(keys):
             ax.plot(xyz[:,i,u],xyz[:,i,v],color=colors[i],alpha=.3,lw=.6)
-            if np.isfinite(q[i]).all(): ax.scatter(q[i,u],q[i,v],c=colors[i],s=12); ax.annotate(k,(q[i,u],q[i,v]),fontsize=6)
+            if np.isfinite(q[i]).all(): ax.scatter(q[i,u],q[i,v],c=colors[i],s=12)
         ax.set_title(name); ax.set_aspect('equal'); ax.set_xlabel('Position (m)'); ax.set_ylabel('Height (m)')
-    fig.suptitle(tag+' | Marker trajectories'); save(fig,out/'figures/02_trajectories.png')
+    fig.suptitle(tag+' | Marker trajectories | brief'); save(fig,out/'figures/02_trajectories.png'); shutil.copy2(out/'figures/02_trajectories.png',brief/'02_trajectories.png')
+    fig,axes=plt.subplots(1,2,figsize=(14,7))
+    for ax,(u,v,name) in zip(axes,[(0,2,'Frontal'),(1,2,'Sagittal')]):
+        for i,k in enumerate(keys):
+            ax.plot(xyz[:,i,u],xyz[:,i,v],color=colors[i],alpha=.3,lw=.6)
+            if np.isfinite(q[i]).all(): ax.scatter(q[i,u],q[i,v],c=colors[i],s=16); ax.annotate(k,(q[i,u],q[i,v]),fontsize=7,xytext=(4,4),textcoords='offset points',bbox=dict(boxstyle='round,pad=.12',fc='white',alpha=.65,ec='none'))
+        ax.set_title(name); ax.set_aspect('equal'); ax.set_xlabel('Position (m)'); ax.set_ylabel('Height (m)')
+    fig.suptitle(tag+' | Marker trajectories | complete annotation'); save(fig,complete/'02_trajectories.png')
     if no_animation: return
-    fig=plt.figure(figsize=(7,6)); ax=fig.add_subplot(111,projection='3d'); setup(ax); scat=ax.scatter(*xyz[0].T,c=colors,s=22); lines=[ax.plot([],[],[],c='#85919a',lw=1)[0] for _ in links]; title=ax.set_title('')
+    def animation(path, annotated):
+        fig=plt.figure(figsize=(8 if annotated else 7,7)); ax=fig.add_subplot(111,projection='3d'); setup(ax); scat=ax.scatter(*xyz[0].T,c=colors,s=22); lines=[ax.plot([],[],[],c='#85919a',lw=1)[0] for _ in links]; title=ax.set_title(''); labels=[]
+        if annotated:
+            labels=[ax.text(*xyz[0,i],k,fontsize=6,bbox=dict(boxstyle='round,pad=.1',fc='white',alpha=.6,ec='none')) for i,k in enumerate(keys)]
+        def update(i):
+            q=xyz[frames[i]]; scat._offsets3d=tuple(q.T)
+            for line,(a,b) in zip(lines,links): line.set_data_3d(*q[[a,b]].T)
+            for label,point in zip(labels,q): label.set_position((point[0],point[1])); label.set_3d_properties(point[2],'z')
+            title.set_text(f'{tag} | {"complete" if annotated else "brief"} | t = {i/fps:.2f} s'); return [scat,title,*lines,*labels]
+        anim=FuncAnimation(fig,update,frames=len(frames),interval=1000/fps,blit=False)
+        if shutil.which('ffmpeg'): anim.save(path,writer=FFMpegWriter(fps=fps,codec='libx264',extra_args=['-pix_fmt','yuv420p']),dpi=90)
+        else: anim.save(path.with_suffix('.gif'),writer=PillowWriter(fps=fps),dpi=90)
+        plt.close(fig)
     fps=30 if shutil.which('ffmpeg') else 25; frames=np.minimum(np.rint(np.arange(5*fps)*fs/fps).astype(int),n-1)
-    def update(i):
-        q=xyz[frames[i]]; scat._offsets3d=tuple(q.T)
-        for line,(a,b) in zip(lines,links): line.set_data_3d(*q[[a,b]].T)
-        title.set_text(f'{tag} | t = {i/fps:.2f} s'); return [scat,title,*lines]
-    anim=FuncAnimation(fig,update,frames=len(frames),interval=1000/fps,blit=False)
-    if shutil.which('ffmpeg'): anim.save(out/'animations/gait_1x.mp4',writer=FFMpegWriter(fps=fps,codec='libx264',extra_args=['-pix_fmt','yuv420p']),dpi=90)
-    else: anim.save(out/'animations/gait_1x.gif',writer=PillowWriter(fps=fps),dpi=90)
-    plt.close(fig)
+    animation(out/'animations/gait_1x.mp4',False); animation(out/'animations/brief/gait_1x.mp4',False); animation(out/'animations/complete/gait_1x.mp4',True)
 def frames_plot(p,r,out,tag):
-    i=len(next(iter(p.values())))//2; fig=plt.figure(figsize=(9,7)); ax=fig.add_subplot(111,projection='3d')
+    brief,complete=variant_dirs(out); i=len(next(iter(p.values())))//2
+    fig=plt.figure(figsize=(9,7)); ax=fig.add_subplot(111,projection='3d')
     for k,markers in TRIPLE.items():
         o=np.mean([p[a][i] for a in markers],axis=0); ax.scatter(*o,c='#555555',s=12); ax.text(*o,k,fontsize=9)
         for j,c in enumerate(['#c33','#298b3a','#2368b4']): ax.quiver(*o,*r[k][i,:,j],length=.12,color=c,normalize=True)
-    ax.set(xlabel='X (m)',ylabel='Y (m)',zlabel='Z (m)',title=tag+' | local axes (X red, Y green, Z blue)'); ax.set_box_aspect((.65,.65,1)); ax.view_init(12,-55); save(fig,out/'figures/03_local_frames.png')
+    ax.set(xlabel='X (m)',ylabel='Y (m)',zlabel='Z (m)',title=tag+' | local axes (X red, Y green, Z blue) | brief'); ax.set_box_aspect((.65,.65,1)); ax.view_init(12,-55); save(fig,out/'figures/03_local_frames.png'); shutil.copy2(out/'figures/03_local_frames.png',brief/'03_local_frames.png')
+    fig=plt.figure(figsize=(12,9)); ax=fig.add_subplot(111,projection='3d')
+    for k,markers in TRIPLE.items():
+        o=np.mean([p[a][i] for a in markers],axis=0); ax.scatter(*o,c='#555555',s=18); ax.text(*o,k,fontsize=8,bbox=dict(boxstyle='round,pad=.15',fc='white',alpha=.7,ec='none'))
+        for j,c in enumerate(['#c33','#298b3a','#2368b4']): ax.quiver(*o,*r[k][i,:,j],length=.12,color=c,normalize=True)
+    ax.set(xlabel='X (m)',ylabel='Y (m)',zlabel='Z (m)',title=tag+' | local axes | complete annotation'); ax.set_box_aspect((.65,.65,1)); ax.view_init(12,-55); save(fig,complete/'03_local_frames.png')
 def knee_cycles(p,r,q,fs,out,tag):
     fig,ax=plt.subplots(1,2,figsize=(11,4),sharey=True); records=[]; rows=[]
     for si,s in enumerate(SIDES):
@@ -83,6 +119,7 @@ def main():
     if args.start<0: ap.error('--start must be nonnegative')
     mode=args.mode; out=ROOT/'results'/mode; tag='SYNTHETIC DEMO' if mode=='demo' else 'MEASURED C3D'
     for d in ['figures/angles','figures/velocity','figures/acceleration','animations','tables','processed']: (out/d).mkdir(parents=True,exist_ok=True)
+    brief,complete=variant_dirs(out)
     if mode=='demo':
         walk=ROOT/'data/demo/synthetic_walk.csv'; static=ROOT/'data/demo/synthetic_static.csv'; p,fs=read_csv(walk); st,fs0=read_csv(static)
     else:
@@ -122,7 +159,7 @@ def main():
     pd.DataFrame(rows).to_csv(out/'tables/summary.csv',index=False,float_format='%.5f'); pd.DataFrame({'cutoff_hz':fcgrid,'combined_rms_deg':meanres,**{k:residual[:,i] for i,k in enumerate(PARAMS)}}).to_csv(out/'tables/cutoff_residuals.csv',index=False)
     pd.DataFrame([{'marker':k,'location':LOC.get(k,'Check paper Table 3 / C3D description'),'valid_fraction':float(np.isfinite(v).all(axis=1).mean()),'used_in_tracking':k in REQUIRED} for k,v in raw.items()]).to_csv(out/'tables/marker_inventory.csv',index=False)
     cycles=knee_cycles(P,R,qs[win],fs,out,tag)
-    meta=dict(mode=mode,walk=walk.name,static=static.name,sample_rate_hz=fs,window_start_s=offset/fs,window_duration_s=float(t[-1]),samples=len(t),raw_marker_labels=len(raw),tracking_marker_labels=len(REQUIRED),interpolated_marker_frames_total=ng,static_interpolated_marker_frames=ng0,cutoff_estimate_hz=fc_est,effective_cutoff_hz=fc,single_pass_order=2,knee_cycles=cycles,limitations=['GTR hip proxy','foot triangle includes ankle marker','heel event proxy, no force validation','Cardan rates not angular velocity vector'])
+    meta=dict(mode=mode,walk=walk.name,static=static.name,sample_rate_hz=fs,window_start_s=offset/fs,window_duration_s=float(t[-1]),samples=len(t),raw_marker_labels=len(raw),tracking_marker_labels=len(REQUIRED),interpolated_marker_frames_total=ng,static_interpolated_marker_frames=ng0,cutoff_estimate_hz=fc_est,effective_cutoff_hz=fc,single_pass_order=2,figure_variants={'brief':'figures/brief/ (also copied to legacy figures/ paths)','complete':'figures/complete/'},dataset_provenance={'name':'Van der Zee, Mundinger & Kuo (2022)','doi':'10.6084/m9.figshare.19718500.v1','publication_doi':'10.1371/journal.pone.0266185','figshare_api':'https://api.figshare.com/v2/articles/19718500','license':'CC0','marker_rate_hz':120,'axis_note':'C3D global laboratory coordinates; this pipeline rotates into a documented right/anterior/superior analysis frame'},limitations=['GTR hip proxy','foot triangle includes ankle marker','heel event proxy, no force validation','Cardan rates not angular velocity vector'])
     (out/'tables/metadata.json').write_text(json.dumps(meta,indent=2),encoding='utf-8')
     with (out/'report_values.tex').open('w',encoding='utf-8') as f0:
         for k,x in [('DataMode',tag),('Fs',f'{fs:g}'),('Fc',f'{fc:.2f}'),('FcEstimate',f'{fc_est:.2f}'),('NFrames',str(len(t))),('NMarkers',str(len(raw))),('NTracking',str(len(REQUIRED))),('WindowStart',f'{offset/fs:.2f}'),('Interpolated',str(ng))]: f0.write('\\newcommand{\\'+k+'}{'+x+'}\n')
@@ -133,5 +170,6 @@ def main():
         for rec in cycles: f0.write(r'\lr{'+rec['side']+'} & '+' & '.join(f'{rec[k]:.2f}' if isinstance(rec[k],float) else str(rec[k]) for k in ['cycles','mean_min_deg','mean_peak_deg','peak_phase_percent','mean_period_s'])+r'\\'+'\n')
         if not cycles: f0.write(r'\multicolumn{6}{c}{No complete cycles}\\'+'\n')
         f0.write('}\n')
+    sync_analytic_figures(out,brief,complete)
     print(json.dumps(meta,indent=2)); print('Saved:',out)
 if __name__=='__main__': main()

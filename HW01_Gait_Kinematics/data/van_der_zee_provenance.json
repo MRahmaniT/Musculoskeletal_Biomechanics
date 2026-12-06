@@ -1,0 +1,20 @@
+{
+  "dataset_title": "Level 1 - C3D files",
+  "dataset_doi": "10.6084/m9.figshare.19718500.v1",
+  "publication_doi": "10.1371/journal.pone.0266185",
+  "figshare_api_record": "https://api.figshare.com/v2/articles/19718500",
+  "published": "2022-11-14",
+  "license": "CC0",
+  "content": "Raw C3D marker positions and ground reaction forces",
+  "marker_sampling_rate_hz": 120,
+  "analog_sampling_rate_hz": 1200,
+  "marker_labels": [
+    "LASI", "RASI", "SACR", "LGTR", "RGTR",
+    "LTH1", "LTH2", "LTH3", "RTH1", "RTH2", "RTH3",
+    "LSH1", "LSH2", "LSH3", "RSH1", "RSH2", "RSH3",
+    "LCAL", "RCAL", "L5TH", "R5TH", "LLML", "RLML",
+    "LLEP", "RLEP", "LMEP", "RMEP", "LMML", "RMML"
+  ],
+  "selection_rule": "walking and static C3D files must be from the same participant/session; validate before real-mode analysis",
+  "axis_note": "The published C3D global laboratory frame is preserved on import; analysis applies a documented right/anterior/superior reference transform."
+}
