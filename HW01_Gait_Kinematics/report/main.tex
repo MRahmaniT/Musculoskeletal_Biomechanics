@@ -22,8 +22,12 @@
 \newif\ifrealdata
 \edef\checkdata{\DataMode}\def\realname{MEASURED C3D}
 \ifx\checkdata\realname\realdatatrue\fi
-\newcommand{\fig}[3]{\begin{figure}[H]\centering\includegraphics[width=#1\linewidth]{\ResultDir/figures/#2.png}\caption{#3}\end{figure}}
-\newcommand{\twoplots}[2]{\begin{figure}[H]\centering\includegraphics[width=.73\linewidth]{\ResultDir/figures/#1/#2.png}\caption{\lr{\detokenize{#2}}؛ مقایسه روش‌ها (\lr{#1})}\end{figure}}
+% گزارش از نسخهٔ مختصر استفاده می‌کند؛ نسخهٔ کامل برای کنترل کیفیت درج می‌شود.
+\newcommand{\BriefDir}{\ResultDir/figures/brief}
+\newcommand{\CompleteDir}{\ResultDir/figures/complete}
+\newcommand{\fig}[3]{\begin{figure}[H]\centering\includegraphics[width=#1\linewidth]{\BriefDir/#2.png}\caption{#3}\end{figure}}
+\newcommand{\completefig}[3]{\begin{figure}[H]\centering\includegraphics[width=#1\linewidth]{\CompleteDir/#2.png}\caption{#3}\end{figure}}
+\newcommand{\twoplots}[2]{\begin{figure}[H]\centering\includegraphics[width=.73\linewidth]{\BriefDir/#1/#2.png}\caption{\lr{\detokenize{#2}}؛ مقایسه روش‌ها (\lr{#1})}\end{figure}}
 \begin{document}
 \handout
 {بیومکانیک اسکلتی عضلانی}
@@ -81,12 +85,16 @@
 در نمونه‌برداری یکنواخت، فاصله زمانی نمونه‌ها $\Delta t=1/f_s$ است. برای بازه‌ای با هر دو نقطه انتهایی، تعداد نمونه‌ها از رابطه $N=5f_s+1=601$ به دست می‌آید. در اجرای مصنوعی، بازه از ثانیه ۱ تا ۶ انتخاب شده و هیچ نمونه‌ای از مارکرهای مورد نیاز درون‌یابی نشده است. با انتخاب ۱۵۰ فریم در نرخ ۳۰ فریم بر ثانیه، طول ویدیو برابر $150/30=5$ ثانیه می‌شود. فایل خروجی \lr{gait\_1x.mp4} است. موقعیت تمام مارکرها در دستگاه مرجع ثابت رسم می‌شود، و اتصال‌های هندسی صرفاً برای نمایش مدل اسکلتی‌اند.
 \fi
 \begin{figure}[H]\centering
-\includegraphics[width=.64\linewidth]{\ResultDir/figures/01_marker_locations.png}
+\includegraphics[width=.64\linewidth]{\BriefDir/01_marker_locations.png}
 \caption{نمایش مکان مارکرها در یک فریم}
 \vspace{3mm}
-\includegraphics[width=.88\linewidth]{\ResultDir/figures/02_trajectories.png}
+\includegraphics[width=.88\linewidth]{\BriefDir/02_trajectories.png}
 \caption{مسیر مارکرها در صفحات فرونتال و ساژیتال}
 \end{figure}
+\subsection*{دو سطح خروجی تصویری}
+برای استفاده در گزارش، نسخهٔ مختصر و خوانا در مسیر \lr{figures/brief} ذخیره شده است. در این نسخه برچسب‌های متراکم حذف شده‌اند و تمرکز بر شکل کلی مدل، مسیرها و خوانایی محورها است. نسخهٔ کامل در مسیر \lr{figures/complete} قرار دارد و برای کنترل کیفیت، همهٔ برچسب‌های مارکر را با جعبهٔ متن و فاصلهٔ گرافیکی مناسب نمایش می‌دهد. نبودن نام همهٔ مارکرها در شکل مختصر به معنی حذف آن‌ها از تحلیل نیست.
+\completefig{.72}{01_marker_locations}{نسخهٔ کامل و حاشیه‌گذاری‌شدهٔ مکان مارکرها؛ برای کنترل کیفیت برچسب‌ها}
+\completefig{.92}{02_trajectories}{نسخهٔ کامل مسیر مارکرها با برچسب‌های جداشده و خوانا}
 \problem{استخراج زاویه‌های مفصلی}
 \subsection*{چارچوب مرجع و دستگاه‌های مختصات فرعی}
 محور $X$ به راست بدن، $Y$ به جلو و $Z$ به بالا تعریف می‌شود (جزوه تحلیل سینماتیک، صفحه ۴). جهت مرجع ثابت از لگن در آزمون استاتیک تعیین می‌شود و مبدا دستگاه آزمایشگاه حفظ می‌شود. برای سه مارکر غیرهم‌خط $A,B,C$ سه زوج $AB,AC,BC$ قابل تعریف است، ولی فقط دو بردار مستقل‌اند. روش ضرب خارجی مطابق جزوه صفحات ۸ و ۹:
@@ -144,7 +152,8 @@ R_{rel}=R_{prox}^{\top}R_{dist}.
 \ifrealdata\else
 در اجرای مصنوعی، با بررسی تمام ۱۳ آرایه ماتریس‌های جهت‌گیری (هفت محلی و شش نسبی)، بیشترین قدر مطلق درایه‌های $R^\top R-I$ برابر $1.33\times10^{-15}$ و بیشترین خطای $|\det R-1|$ برابر $1.22\times10^{-15}$ است. این خطاها در حد دقت محاسبات ممیز شناور قرار دارند و شرط ماتریس دوران را تأیید می‌کنند، نه صحت مدل آناتومیکی واقعی.
 \fi
-\fig{.77}{03_local_frames}{نمایش دستگاه‌های مختصات محلی؛ قرمز X، سبز Y و آبی Z}
+\fig{.77}{03_local_frames}{نمایش مختصر دستگاه‌های مختصات محلی؛ قرمز X، سبز Y و آبی Z}
+\completefig{.78}{03_local_frames}{نمایش کامل دستگاه‌های مختصات محلی و نام سگمنت‌ها}
 \subsection*{زوایای کاردان}
 توالی درونی \lr{XYZ} مطابق جزوه صفحات ۱۷ تا ۱۹ انتخاب می‌شود:
 \[
@@ -237,16 +246,23 @@ f_d=\frac{f_s}{\pi}\arctan\left[\frac{\tan(\pi f_c/f_s)}{(\sqrt{2}-1)^{1/(2n)}}\
 \lr{src/make\_demo.py} & تولید داده مصنوعی حرکت و کالیبراسیون\\
 \lr{src/biomech.py} & خواندن داده، ساخت چارچوب‌ها، کالیبراسیون، زوایا و فیلتر\\
 \lr{src/analyze.py} & اجرای تحلیل، رسم شکل‌ها، ذخیره انیمیشن و جداول\\
-\lr{src/test\_pipeline.py} & آزمون عددی چارچوب، کاردان، مشتق و فرکانس قطع\\\bottomrule
+\lr{src/test\_pipeline.py} & آزمون عددی چارچوب، کاردان، مشتق و فرکانس قطع\\
+\lr{src/test\_outputs.py} & آزمون وجود شکل‌ها، انیمیشن‌ها و فرادادهٔ خروجی\\
+\lr{src/validate\_c3d\_pair.py} & کنترل مارکرها، نرخ ۱۲۰ هرتز و جفت راه‌رفتن/استاتیک واقعی\\\bottomrule
 \end{tabular}\end{table}
 \noindent اجرای نسخه آزمایشی از ریشه پوشه پروژه:
 \begin{LTR}\small\ttfamily
 python -m pip install -r requirements.txt\\
 python src/test\_pipeline.py\\
 python src/make\_demo.py\\
-python src/analyze.py --mode demo
+python src/analyze.py --mode demo\\
+python src/test\_outputs.py
 \end{LTR}
-نتایج در مسیر \lr{results/demo/} ذخیره می‌شوند. برای نسخه واقعی، پس از انتخاب فایل‌های راه رفتن و استاتیک یک فرد، دستور تحلیل در حالت \lr{real} اجرا می‌شود و خروجی جداگانه در \lr{results/real/} قرار می‌گیرد. نام فایل‌های نمونه باید با نام فایل‌های واقعی جایگزین شوند. آزمون‌های عددی گزارش‌شده در فایل \lr{test.log} با موفقیت اجرا شده‌اند؛ این آزمون‌ها اعتبارسنجی داده تجربی محسوب نمی‌شوند.
+نتایج در مسیر \lr{results/demo/} ذخیره می‌شوند. شکل‌های مختصر در \lr{figures/brief/} و شکل‌های کامل در \lr{figures/complete/} قرار می‌گیرند؛ مسیرهای قدیمی در ریشهٔ \lr{figures/} برای سازگاری با گزارش به نسخهٔ مختصر اشاره می‌کنند. انیمیشن‌ها نیز در دو مسیر \lr{animations/brief/} و \lr{animations/complete/} ذخیره می‌شوند. برای نسخهٔ واقعی، ابتدا کنترل کیفیت زیر اجرا می‌شود:
+\begin{LTR}\small\ttfamily
+python src/validate\_c3d\_pair.py --walk data/raw/WALK.c3d --static data/raw/STATIC.c3d --json data/raw/validation.json
+\end{LTR}
+سپس، پس از انتخاب فایل‌های راه رفتن و استاتیک همان فرد و همان جلسه، دستور تحلیل در حالت \lr{real} اجرا می‌شود و خروجی جداگانه در \lr{results/real/} قرار می‌گیرد. آزمون‌های عددی و تصویری، اعتبارسنجی داده تجربی محسوب نمی‌شوند؛ اعتبار داده واقعی از طریق فایل کنترل کیفیت و گزارش فراداده انجام می‌شود.
 
 \noindent مخزن کد: \lr{\url{https://github.com/MRahmaniT/Musculoskeletal_Biomechanics}}.
 \section*{منابع}\addcontentsline{toc}{section}{منابع}
