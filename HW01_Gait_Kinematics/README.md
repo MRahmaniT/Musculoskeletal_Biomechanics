@@ -6,12 +6,6 @@ Musculoskeletal Biomechanics | Sharif University of Technology
 
 > The report analyzes measured human motion capture from Van der Zee et al. (2022), participant P1, treadmill trial 20 at 1.25 m/s, with matching static calibration. The five-second window contains 601 marker frames and required no interpolation.
 
-## Synthetic test preview
-
-![Bilateral filtered joint-angle preview — synthetic demo](results/previews/overview_angles.svg)
-
-[Sampled angle data](results/previews/angles_10hz.csv) · [Full-resolution summary metrics](results/previews/summary.csv)
-
 ## Scope
 
 - 3D marker trajectories and real-time-scale animation.

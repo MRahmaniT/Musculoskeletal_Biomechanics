@@ -10,8 +10,6 @@ Course projects and computational assignments in musculoskeletal biomechanics, M
 
 ## HW01 — Gait kinematics
 
-![Synthetic gait preview](HW01_Gait_Kinematics/results/previews/overview_angles.svg)
-
 [Project documentation](HW01_Gait_Kinematics/README.md) · [Persian guide](HW01_Gait_Kinematics/README_FA.md) · [Expanded Persian LaTeX report](HW01_Gait_Kinematics/report/main.tex) · [Report build guide](HW01_Gait_Kinematics/report/README.md) · [GitHub Actions](https://github.com/MRahmaniT/Musculoskeletal_Biomechanics/actions)
 
 ### Quick start
@@ -20,12 +18,12 @@ Course projects and computational assignments in musculoskeletal biomechanics, M
 git clone https://github.com/MRahmaniT/Musculoskeletal_Biomechanics.git
 cd Musculoskeletal_Biomechanics/HW01_Gait_Kinematics
 python -m pip install -r requirements.txt
-python src/test_pipeline.py
-python src/make_demo.py
-python src/analyze.py --mode demo
+python src/get_data.py --selected
+python src/analyze.py --mode real --start 10 --force-events \
+  --walk data/raw/p1_trial20.c3d --static data/raw/p1_standing_1.c3d
 ```
 
-The [measured-data workflow](HW01_Gait_Kinematics/README.md#reproduce-the-measured-analysis) retrieves a matched walking and static C3D pair with a 3.5 MB transfer and reproduces the submitted report. GitHub Actions runs the synthetic regression fixture and uploads its labeled outputs.
+The [measured-data workflow](HW01_Gait_Kinematics/README.md#reproduce-the-measured-analysis) retrieves a matched walking and static C3D pair with a 3.5 MB transfer. The [report build guide](HW01_Gait_Kinematics/report/README.md) covers compiling the Persian report.
 
 ## Repository workflow
 

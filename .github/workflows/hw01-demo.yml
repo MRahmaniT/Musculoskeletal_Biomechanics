@@ -37,14 +37,6 @@ jobs:
         run: python src/analyze.py --mode demo
       - name: Validate visual variants and provenance metadata
         run: python src/test_outputs.py
-      - name: Upload synthetic demo output
-        uses: actions/upload-artifact@v4
-        with:
-          name: HW01-synthetic-demo
-          path: |
-            HW01_Gait_Kinematics/results/demo/
-            HW01_Gait_Kinematics/data/demo/
-          if-no-files-found: error
       - name: Install Persian LaTeX toolchain
         run: |
           sudo apt-get install -y --no-install-recommends texlive-xetex texlive-lang-arabic texlive-latex-extra texlive-pictures fonts-hosny-amiri fonts-croscore fonts-dejavu-core
@@ -53,9 +45,3 @@ jobs:
         run: |
           xelatex -jobname=main -interaction=nonstopmode -halt-on-error '\def\ResultDir{../results/demo}\input{main.tex}'
           xelatex -jobname=main -interaction=nonstopmode -halt-on-error '\def\ResultDir{../results/demo}\input{main.tex}'
-      - name: Upload compiled Persian report
-        uses: actions/upload-artifact@v4
-        with:
-          name: HW01-Persian-report
-          path: HW01_Gait_Kinematics/report/main.pdf
-          if-no-files-found: error
