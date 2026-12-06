@@ -12,7 +12,7 @@ Course projects and computational assignments in musculoskeletal biomechanics, M
 
 ![Synthetic gait preview](HW01_Gait_Kinematics/results/previews/overview_angles.svg)
 
-[Project documentation](HW01_Gait_Kinematics/README.md) · [Persian guide](HW01_Gait_Kinematics/README_FA.md) · [LaTeX report](HW01_Gait_Kinematics/report/main.tex) · [GitHub Actions](https://github.com/MRahmaniT/Musculoskeletal_Biomechanics/actions)
+[Project documentation](HW01_Gait_Kinematics/README.md) · [Persian guide](HW01_Gait_Kinematics/README_FA.md) · [Expanded Persian LaTeX report](HW01_Gait_Kinematics/report/main.tex) · [Report build guide](HW01_Gait_Kinematics/report/README.md) · [GitHub Actions](https://github.com/MRahmaniT/Musculoskeletal_Biomechanics/actions)
 
 ### Quick start
 
