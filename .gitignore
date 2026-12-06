@@ -18,3 +18,7 @@ HW01_Gait_Kinematics/results/real/
 *.toc
 *.synctex.gz
 HW01_Gait_Kinematics/report/*.pdf
+
+# Private report metadata and local instructor-supplied logo
+HW01_Gait_Kinematics/report/student.tex
+HW01_Gait_Kinematics/report/assets/Sharif_logo.png
