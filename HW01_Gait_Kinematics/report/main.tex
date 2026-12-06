@@ -4,10 +4,18 @@
 \usepackage{booktabs,float,xcolor,hyperref}
 \IfFileExists{newtxmath.sty}{\usepackage{newtxmath}}{}
 \usepackage[mathdigits=default]{xepersian}
-% Requested fonts; fallback is only for machines without the requested fonts.
-\IfFontExistsTF{B Nazanin}{\settextfont[Scale=1.1]{B Nazanin}\setdigitfont{B Nazanin}}{\settextfont[Scale=1.0]{Amiri}\setdigitfont{Amiri}\PackageWarningNoLine{MSB-HW1}{B Nazanin unavailable; using Amiri}}
-\IfFontExistsTF{Times New Roman}{\setlatintextfont[Scale=1]{Times New Roman}}{\setlatintextfont[Scale=1]{Tinos}\PackageWarningNoLine{MSB-HW1}{Times New Roman unavailable; using Tinos}}
-\setmonofont{DejaVu Sans Mono}
+% Requested fonts. Some macOS TeX installations cannot discover user fonts
+% by family name, so use their standard local paths when available.
+\IfFileExists{/Users/mohammad/Library/Fonts/BNazanin.ttf}{%
+  \settextfont[Scale=1.1,Path=/Users/mohammad/Library/Fonts/]{BNazanin.ttf}%
+  % B Nazanin lacks a few Unicode Persian-math symbols; use the requested
+  % Times New Roman face for digits and symbols when compiling on this Mac.
+  \setdigitfont[Path=/System/Library/Fonts/Supplemental/]{Times New Roman.ttf}%
+}{\IfFontExistsTF{B Nazanin}{\settextfont[Scale=1.1]{B Nazanin}\setdigitfont{B Nazanin}}{\settextfont[Scale=1.0]{Amiri}\setdigitfont{Amiri}\PackageWarningNoLine{MSB-HW1}{B Nazanin unavailable; using Amiri}}}
+\IfFileExists{/System/Library/Fonts/Supplemental/Times New Roman.ttf}{%
+  \setlatintextfont[Scale=1,Path=/System/Library/Fonts/Supplemental/]{Times New Roman.ttf}%
+}{\IfFontExistsTF{Times New Roman}{\setlatintextfont[Scale=1]{Times New Roman}}{\setlatintextfont[Scale=1]{Tinos}\PackageWarningNoLine{MSB-HW1}{Times New Roman unavailable; using Tinos}}}
+\IfFileExists{/System/Library/Fonts/Menlo.ttc}{\setmonofont[Path=/System/Library/Fonts/]{Menlo.ttc}}{\setmonofont{DejaVu Sans Mono}}
 \urlstyle{same}
 \linespread{1.3}
 \setcounter{tocdepth}{1}
@@ -47,19 +55,19 @@
 
 \ifrealdata داده ورودی فایل C3D انتخاب‌شده توسط کاربر است؛ تطابق فرد، جلسه، شرایط آزمایش و مارکرها باید بررسی شود.\else تمام اعداد و شکل‌های این نسخه از یک مدل مصنوعی شامل حرکت تناوبی و نویز کوچک مارکرها به دست آمده‌اند. این داده صرفاً برای آزمون محاسبات است و از بدن فرد واقعی ثبت نشده است.\fi
 \problem{داده و نمایش حرکت}
-دیتاست پیشنهادی Van der Zee و همکاران (۲۰۲۲) شامل داده‌های راه رفتن ده فرد سالم در ۳۳ حالت است. داده خام سطح اول در Figshare در دسترس است. از آزمون راه رفتن با سرعت ۱٫۲۵ متر بر ثانیه و آزمون استاتیک همان فرد می‌توان استفاده کرد. کد نرخ نمونه‌برداری و واحد طول را از C3D استخراج می‌کند؛ مقادیر طول به متر تبدیل می‌شوند.
+دیتاست پیشنهادی \lr{Van der Zee} و همکاران (۲۰۲۲) شامل داده‌های راه رفتن ده فرد سالم در ۳۳ حالت است. داده خام سطح اول در \lr{Figshare} در دسترس است. از آزمون راه رفتن با سرعت ۱٫۲۵ متر بر ثانیه و آزمون استاتیک همان فرد می‌توان استفاده کرد. کد نرخ نمونه‌برداری و واحد طول را از \lr{C3D} استخراج می‌کند؛ مقادیر طول به متر تبدیل می‌شوند.
 \begin{center}\begin{tabular}{lr}\toprule
 مشخصه & مقدار\\\midrule
 نوع ورودی & \lr{\DataMode}\\
-نرخ نمونه‌برداری (Hz) & \lr{\Fs}\\
+نرخ نمونه‌برداری (\lr{Hz}) & \lr{\Fs}\\
 تعداد برچسب‌های ورودی & \lr{\NMarkers}\\
 مارکرهای مورد استفاده در ردیابی & \lr{\NTracking}\\
 تعداد نمونه در بازه & \lr{\NFrames}\\
-زمان شروع (s) & \lr{\WindowStart}\\
-مدت نمایش (s) & ۵\\
+زمان شروع (\lr{s}) & \lr{\WindowStart}\\
+مدت نمایش (\lr{s}) & ۵\\
 \bottomrule\end{tabular}\end{center}
 نام فایل حرکت: \lr{\WalkFile}؛ کالیبراسیون: \lr{\StaticFile}.
-تعداد برچسب‌ها لزوماً معادل تعداد مارکر فیزیکی نیست؛ برچسب‌های مجازی احتمالی در فایل واقعی باید از روی پروتکل مشخص شوند. فهرست کامل برچسب‌ها، محل شناخته‌شده و نسبت نمونه‌های معتبر در فایل \lr{marker\_inventory.csv} ذخیره می‌شود. داده‌های گم‌شده کوتاه‌تر از حدود ۰٫۱ ثانیه به روش خطی درون‌یابی می‌شوند. برای مارکرهای مورد نیاز یک بازه معتبر پیوسته انتخاب می‌شود. انیمیشن با نرخ ۳۰ فریم بر ثانیه (یا GIF با ۲۵ فریم) در مقیاس زمانی یک به یک ذخیره شده است.
+تعداد برچسب‌ها لزوماً معادل تعداد مارکر فیزیکی نیست؛ برچسب‌های مجازی احتمالی در فایل واقعی باید از روی پروتکل مشخص شوند. فهرست کامل برچسب‌ها، محل شناخته‌شده و نسبت نمونه‌های معتبر در فایل \lr{marker\_inventory.csv} ذخیره می‌شود. داده‌های گم‌شده کوتاه‌تر از حدود ۰٫۱ ثانیه به روش خطی درون‌یابی می‌شوند. برای مارکرهای مورد نیاز یک بازه معتبر پیوسته انتخاب می‌شود. انیمیشن با نرخ ۳۰ فریم بر ثانیه (یا \lr{GIF} با ۲۵ فریم) در مقیاس زمانی یک به یک ذخیره شده است.
 \ifrealdata\else
 \subsection*{شمارش و محل قرارگیری مارکرها}
 در داده مصنوعی فعلی، ۲۹ برچسب مارکر وجود دارد: سه مارکر لگن و ۱۳ مارکر برای هر اندام. از این تعداد، ۲۱ مارکر در ساخت چارچوب‌های فنی به کار می‌روند. هشت مارکر باقی‌مانده برای تعیین جهت آناتومیکی در کالیبراسیون استفاده می‌شوند. این شمارش مربوط به داده مصنوعی است؛ شمارش مارکرهای واقعی پس از دریافت فایل اندازه‌گیری و بررسی برچسب‌های آن گزارش خواهد شد.
@@ -225,7 +233,7 @@ f_d=\frac{f_s}{\pi}\arctan\left[\frac{\tan(\pi f_c/f_s)}{(\sqrt{2}-1)^{1/(2n)}}\
 برای مقایسه با منابع، چرخه‌ها به بازه صفر تا صد درصد زمان چرخه نرمال شده‌اند. بیشینه موقعیت قدامی پاشنه نسبت به لگن صرفاً یک شاخص تقریبی شروع چرخه است و تماس واقعی با زمین را تضمین نمی‌کند. در صورت وجود نیروی عکس‌العمل زمین یا برچسب رویداد، بهتر است شروع و پایان چرخه با آن‌ها تعیین شود.
 \fig{.98}{06_knee_cycles}{چرخه‌های تقریبی زانو، میانگین و انحراف معیار}
 \begin{center}\begin{tabular}{lrrrrr}\toprule
-سمت & چرخه & کمینه & بیشینه & درصد اوج & دوره (s)\\\midrule
+سمت & چرخه & کمینه & بیشینه & درصد اوج & دوره (\lr{s})\\\midrule
 \KneeRows\bottomrule\end{tabular}\end{center}
 مرجع مقایسه: شکل ۲G مقاله Fukuchi و همکاران (۲۰۱۸) نمودارهای زانوی افراد سالم در راه رفتن را ارائه می‌کند. در گیت معمول، فلکشن زانو در پذیرش وزن حدود ۱۵ تا ۲۰ درجه و در فاز نوسان حدود ۶۰ درجه است؛ این اعداد تقریبی‌اند و با سرعت، سن و تعریف زاویه تغییر می‌کنند. علاوه بر دامنه، زمان وقوع بیشینه، تقارن دو طرف و الگوی فاز اتکا و نوسان بررسی می‌شود.
 \ifrealdata
