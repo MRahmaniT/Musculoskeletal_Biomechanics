@@ -1,0 +1,460 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage{HomeWorkTemplate}
+\usepackage{booktabs,float,xcolor,tabularx,csvsimple,hyperref}
+\IfFileExists{newtxmath.sty}{\usepackage{newtxmath}}{}
+\usepackage[mathdigits=default]{xepersian}
+% Keep the course font when it is installed, with deterministic local fallbacks.
+\IfFileExists{/Users/mohammad/Library/Fonts/BNazanin.ttf}{%
+  \settextfont[Scale=1.1,Path=/Users/mohammad/Library/Fonts/,BoldFont=BNaznnBd.ttf]{BNazanin.ttf}%
+  \setdigitfont[Path=/System/Library/Fonts/Supplemental/]{Times New Roman.ttf}%
+}{\IfFontExistsTF{B Nazanin}{%
+  \settextfont[Scale=1.1]{B Nazanin}\setdigitfont{B Nazanin}%
+}{%
+  \settextfont[Scale=1.0]{Amiri}\setdigitfont{Amiri}%
+  \PackageWarningNoLine{MSB-HW1}{B Nazanin unavailable; using Amiri}%
+}}
+\IfFileExists{/System/Library/Fonts/Supplemental/Times New Roman.ttf}{%
+  \setlatintextfont[Scale=1,Path=/System/Library/Fonts/Supplemental/,BoldFont={Times New Roman Bold.ttf},ItalicFont={Times New Roman Italic.ttf},BoldItalicFont={Times New Roman Bold Italic.ttf}]{Times New Roman.ttf}%
+}{\IfFontExistsTF{Times New Roman}{%
+  \setlatintextfont[Scale=1]{Times New Roman}%
+}{%
+  \setlatintextfont[Scale=1]{Tinos}%
+  \PackageWarningNoLine{MSB-HW1}{Times New Roman unavailable; using Tinos}%
+}}
+\IfFileExists{/System/Library/Fonts/Menlo.ttc}{\setmonofont[Path=/System/Library/Fonts/]{Menlo.ttc}}{\setmonofont{DejaVu Sans Mono}}
+\definecolor{ProjectInk}{HTML}{162B44}
+\definecolor{ProjectAccent}{HTML}{2C4E78}
+\urlstyle{same}
+\linespread{1.16}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlength{\tabcolsep}{6pt}
+\setlength{\intextsep}{6pt plus 2pt minus 1pt}
+\renewcommand{\arraystretch}{1.2}
+\setcounter{tocdepth}{2}
+\hypersetup{colorlinks=true,allcolors=ProjectAccent,
+  pdftitle={HW01 - Three-Dimensional Gait Kinematics},
+  pdfauthor={Mohammad Rahmani Talab}}
+\renewcommand{\contentsname}{فهرست مطالب}
+
+\newcommand{\code}[1]{\lr{\texttt{#1}}}
+\newcommand{\BriefDir}{\ResultDir/figures/brief}
+\newcommand{\CompleteDir}{\ResultDir/figures/complete}
+\newcolumntype{Y}{>{\raggedleft\arraybackslash}X}
+\newcommand{\plot}[4]{%
+  \begin{figure}[H]\centering
+  \includegraphics[width=#1\linewidth]{#2}%
+  \caption{#3}\label{#4}%
+  \end{figure}}
+\newcommand{\numbercell}[2][1]{\lr{\pgfmathprintnumber[fixed,precision=#1,fixed zerofill,1000 sep={}]{#2}}}
+\newcommand{\metric}[2]{\csname report-#1-#2\endcsname}
+\newcommand{\saveMetric}[3]{\expandafter\xdef\csname report-#1-#2\endcsname{#3}}
+\newcommand{\dropPercent}[2]{%
+  \begingroup\pgfmathparse{100*(1-(#2)/(#1))}%
+  \numbercell{\pgfmathresult}\endgroup}
+\newcommand{\angleCells}[1]{\numbercell{\metric{#1}{min}} & \numbercell{\metric{#1}{max}} & \numbercell{\metric{#1}{range}}}
+\newcommand{\filterCells}[1]{%
+  \numbercell{\metric{#1}{rawRate}} & \numbercell{\metric{#1}{smoothRate}} &
+  \dropPercent{\metric{#1}{rawRate}}{\metric{#1}{smoothRate}} &
+  \numbercell{\metric{#1}{rawAcc}} & \numbercell{\metric{#1}{smoothAcc}} &
+  \dropPercent{\metric{#1}{rawAcc}}{\metric{#1}{smoothAcc}}}
+\newcommand{\cycleSide}[1]{\if R#1راست\else چپ\fi}
+
+\InputIfFileExists{student.tex}{}{}
+\providecommand{\StudentID}{\lr{---}}
+\providecommand{\ResultDir}{../results/real}
+\input{\ResultDir/report_values.tex}
+\newif\ifrealdata
+\edef\checkdata{\DataMode}\def\realname{MEASURED C3D}
+\ifx\checkdata\realname\realdatatrue\fi
+
+\begin{document}
+% Keep table values synchronized with the pipeline's machine-readable results.
+\csvreader{\ResultDir/tables/summary.csv}{1=\param,2=\lo,3=\hi,4=\spanval,5=\rv,6=\fv,8=\raww,10=\fww}{%
+  \saveMetric{\param}{min}{\lo}\saveMetric{\param}{max}{\hi}\saveMetric{\param}{range}{\spanval}%
+  \saveMetric{\param}{rawRate}{\rv}\saveMetric{\param}{smoothRate}{\fv}%
+  \saveMetric{\param}{rawAcc}{\raww}\saveMetric{\param}{smoothAcc}{\fww}%
+}
+
+% Full-page title sheet. The original course style still supplies page geometry.
+\begin{titlepage}
+\centering
+\vspace*{8mm}
+\IfFileExists{assets/Sharif_logo.png}{\includegraphics[width=20mm]{assets/Sharif_logo.png}\par\vspace{3mm}}{}
+{\large\bfseries دانشگاه صنعتی شریف\par}
+
+\vfill
+{\fontsize{37}{46}\selectfont\bfseries\color{ProjectInk}
+تحلیل سه‌بعدی\\[-1mm]
+سینماتیک راه‌رفتن\par}
+\vspace{5mm}
+{\Large تمرین اول درس بیومکانیک اسکلتی عضلانی\par}
+\ifrealdata\else\vspace{3mm}\lr{SYNTHETIC DEMO}\par\fi
+
+\vfill
+{\large\bfseries محمد رحمانی طلب\par}
+\StudentID\par
+دکتر فرزام فرهمند \enspace ـ \enspace نیم‌سال اول ۱۴۰۵-۱۴۰۶\par
+\vspace*{8mm}
+\end{titlepage}
+\setcounter{page}{2}
+\tableofcontents
+\clearpage
+
+\section{مقدمه}\label{sec:introduction}
+مسیر سه‌بعدی نشانگرهای بدن، موقعیت نقاطی را که در آزمایش ردیابی شده‌اند نشان می‌دهد. برای تبدیل این مسیرها به حرکت مفصل، ابتدا باید جهت سگمنت‌های مجاور و رابطه آن‌ها در هر فریم تعیین شود. تعریف چارچوب‌های محلی و وضعیت مرجع ایستا در مقدار و علامت زاویه‌های به‌دست‌آمده نقش دارد~\cite{course,winter}.
+
+هدف این مطالعه، برآورد حرکت نسبی ران، زانو و مچ در هر دو سمت از ثبت راه‌رفتن روی تردمیل است. تحلیل شامل محاسبه زاویه‌های کاردان و مشتق‌های آن‌ها، بررسی اثر هموارسازی، و مقایسه فلکشن زانو پس از هم‌تراز کردن چرخه‌ها بر اساس تماس پا است.
+
+\section{داده‌ها و روش‌ها}\label{sec:methods}
+\subsection{آزمون و پنجره تحلیل}\label{sec:study}
+\ifrealdata
+داده‌ها از فایل‌های سطح یک آزمودنی \lr{P1} آمده‌اند~\cite{vdz,vdzdata}. در آزمون ۲۰، آزمودنی با سرعت \lr{1.25 m/s} و با طول و آهنگ گام ترجیحی روی تردمیل دوبانده راه رفته است. ثبت ایستای همان آزمودنی برای کالیبراسیون و نیروی عمودی باندها برای تعیین شروع تماس استفاده شد.
+\else
+دو ثبت مصنوعیِ راه‌رفتن و وضعیت ایستا برای آزمون محاسبات به‌کار رفتند. ورودی این اجرا با برچسب \lr{SYNTHETIC DEMO} مشخص شده است.
+\fi
+
+بازه تحلیل هر دو نمونه ابتدا و انتها را در بر می‌گیرد. بنابراین با نرخ ثبت \(f_s\) و طول پنجره \(T\)، فاصله نمونه‌ها \(\Delta t=1/f_s\) و شمار فریم‌ها \(N=Tf_s+1\) است. مبدأ محور زمان در نمودارها، ابتدای همین پنجره است.
+
+\begin{table}[H]\centering\small
+\caption{مشخصات ورودی و پنجره تحلیل}\label{tab:input}
+\begin{tabularx}{.93\linewidth}{@{}Y Y@{}}
+\toprule
+مشخصه & مقدار\\\midrule
+فایل راه‌رفتن & \code{\WalkFile}\\
+فایل کالیبراسیون ایستا & \code{\StaticFile}\\
+نوع داده & \lr{\DataMode}\\
+نرخ ثبت نشانگر (هرتز) & \lr{\Fs}\\
+\ifrealdata نرخ ثبت نیرو (هرتز) & \lr{1200}\\ \fi
+بازه در فایل راه‌رفتن (ثانیه) & از \lr{\WindowStart} تا \lr{\WindowEnd}\\
+تعداد فریم‌های تحلیل & \lr{\NFrames}\\
+تعداد برچسب‌های ورودی / مورد استفاده برای ردیابی & \lr{\NMarkers} / \lr{\NTracking}\\
+تعداد نمونه‌های نشانگر درون‌یابی‌شده در پنجره & \lr{\Interpolated}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\ifrealdata
+پیش از پردازش، سازگاری شناسه دو فایل، نرخ ثبت و پوشش مجموعه نشانگرهای لازم بررسی شد. مختصات از میلی‌متر به متر تبدیل شد. تمام نمونه‌های ردیابی در پنجره موجود بودند. هش‌های \lr{SHA-256} در فراداده ثبت شده‌اند.
+\fi
+
+\clearpage
+\subsection{نشانگرها و نمایش سه‌بعدی}\label{sec:markers}
+جهت سگمنت‌ها از نشانگرهای لگن، خوشه‌های ران و ساق، و نشانگرهای پا تعیین شد. نشانگرهای آناتومیکی مکمل برای تعریف چارچوب‌ها در وضعیت ایستا به‌کار رفتند. \ifrealdata نشانگرهای اندام فوقانی فقط در نمایش وضعیت بدن استفاده شدند.\fi
+
+\begin{table}[H]\centering\small
+\caption{نشانگرهای ورودی و نقش آن‌ها در مدل}\label{tab:markers}
+\begin{tabularx}{.97\linewidth}{@{}p{.17\linewidth} p{.33\linewidth} Y c@{}}
+\toprule
+گروه & برچسب‌ها & نقش در تحلیل & تعداد\\\midrule
+لگن & \lr{LASI, RASI, SACR} & ردیابی و تعریف مرجع لگن & ۳\\
+خوشه‌ها & \lr{TH1--3, SH1--3} & ردیابی ران و ساق در دو سمت & ۱۲\\
+پا & \lr{CAL, 5TH} & ردیابی پا همراه با قوزک خارجی & ۴\\
+قوزک خارجی & \lr{RLML, LLML} & ردیابی پا و کالیبراسیون ایستا & ۲\\
+نقاط مکمل & \lr{GTR, LEP, MEP, MML} & کالیبراسیون ایستای اندام تحتانی & ۸\\
+\ifrealdata اندام فوقانی & \lr{LAC, RAC, LEP, REP, LWR, RWR} & نمایش شانه، آرنج و مچ دست & ۶\\ \fi
+\midrule
+مجموع & & & \lr{\NMarkers}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+در گروه‌های دوطرفه، پیشوند \lr{R} یا \lr{L} سمت نشانگر را مشخص می‌کند. \ifrealdata برچسب‌های \lr{RLEP} و \lr{LLEP} برای اپی‌کندیل خارجی زانو و برچسب‌های کوتاه \lr{REP} و \lr{LEP} برای آرنج ثبت شده‌اند.\fi
+
+\plot{.64}{\BriefDir/01_marker_locations.png}{آرایش سه‌بعدی نشانگرها. رنگ نارنجی سمت راست و رنگ آبی سمت چپ بدن را مشخص می‌کند.}{fig:markers}
+
+\clearpage
+\subsubsection*{مسیر نشانگرها}
+\plot{.98}{\BriefDir/02_trajectories.png}{مسیر نشانگرها در صفحه فرونتال (چپ) و صفحه ساژیتال (راست)، بر حسب متر.}{fig:trajectories}
+
+خطوط اتصال در شکل~\ref{fig:markers} آرایش نشانگرها را مشخص می‌کنند. شکل~\ref{fig:trajectories} مسیر آن‌ها را در طول پنجره تحلیل نشان می‌دهد. انیمیشن با سرعت واقعی ثبت ساخته شد. نسخه کامل، برچسب‌های نشانگر را نیز نمایش می‌دهد.
+
+\clearpage
+\subsection{چارچوب فنی و کالیبراسیون ایستا}\label{sec:frames}
+مرجع تحلیل از وضعیت ایستای لگن ساخته شد. محور \(X\) از نشانگر قدامی چپ به راست امتداد دارد. محور \(Y\) مؤلفه عمود بر \(X\) از نشانگر خاجی به میانه دو نشانگر قدامی است و \(Z=X\times Y\) رو به بالا دارد. این مرجع در سراسر آزمون ثابت است.
+
+چارچوب فنی هر سگمنت با سه نشانگر غیرهم‌خط و به ترتیب جدول~\ref{tab:frames} تعریف شد. بردار \(BC\) تفاضل دو بردار نخست است. پایه متعامد از رابطه‌های زیر به دست می‌آید:
+\begin{align}
+  \mathbf u&=B-A, & \mathbf v&=C-A,\\
+  \hat{\mathbf x}&=\frac{\mathbf u}{\|\mathbf u\|}, &
+  \hat{\mathbf z}&=\frac{\hat{\mathbf x}\times\mathbf v}{\|\hat{\mathbf x}\times\mathbf v\|},\\
+  \hat{\mathbf y}&=\hat{\mathbf z}\times\hat{\mathbf x}, &
+  R_{\mathrm{tech}}&=[\hat{\mathbf x}\ \hat{\mathbf y}\ \hat{\mathbf z}].
+\end{align}
+
+\begin{table}[H]\centering\small
+\caption{نشانگرهای مرتب \(A,B,C\) برای ساخت هفت چارچوب فنی}\label{tab:frames}
+\begin{tabularx}{.94\linewidth}{@{}p{.20\linewidth}YY@{}}
+\toprule
+سگمنت & نشانگرهای سمت راست یا مشترک & نشانگرهای سمت چپ\\\midrule
+لگن & \lr{LASI, RASI, SACR} & مشترک\\
+ران & \lr{RTH1, RTH2, RTH3} & \lr{LTH1, LTH2, LTH3}\\
+ساق & \lr{RSH1, RSH2, RSH3} & \lr{LSH1, LSH2, LSH3}\\
+پا & \lr{RCAL, R5TH, RLML} & \lr{LCAL, L5TH, LLML}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+در ثبت ایستا، میانه زمانی مختصات هر نشانگر به‌عنوان مختصات مرجع به‌کار رفت. برای هر سمت \(s\)، مرکز تقریبی زانو \(K_s\) در میانه اپی‌کندیل‌ها و مرکز تقریبی مچ \(A_s\) در میانه قوزک‌ها قرار گرفت:
+\[
+K_s=\tfrac12(P_{s\mathrm{LEP}}+P_{s\mathrm{MEP}}),\qquad
+A_s=\tfrac12(P_{s\mathrm{LML}}+P_{s\mathrm{MML}}).
+\]
+محور طولی ران از زانو به تروکانتر بزرگ و محور طولی ساق از مچ به زانو تعریف شد. اپی‌کندیل‌ها راستای عرضی ران و قوزک‌ها راستای عرضی ساق و پا را تعیین کردند. بردار پاشنه به متاتارس پنجم برای تقریب راستای قدامی پا به‌کار رفت. جهت بردارهای عرضی سمت چپ برگردانده شد تا قرارداد علامت در دو طرف سازگار بماند.
+
+تبدیل چارچوب فنی به چارچوب آناتومیکی \(C_s\) از ثبت ایستا محاسبه شد. همان تبدیل برای تمام فریم‌های حرکت به‌کار رفت:
+\begin{equation}
+C_s=(R_{\mathrm{tech},s}^{0})^\top R_{\mathrm{anat},s}^{0},\qquad
+R_{\mathrm{anat},s}(t)=R_{\mathrm{tech},s}(t)C_s.
+\end{equation}
+
+\clearpage
+\subsection{زاویه‌های مفصلی و قرارداد علامت}\label{sec:angles}
+دوران نسبی با بیان جهت سگمنت دورتر در دستگاه سگمنت نزدیک‌تر به تنه محاسبه شد. زوج‌های سگمنت عبارت‌اند از لگن و ران، ران و ساق، و ساق و پا.
+\begin{equation}
+R_{\mathrm{rel}}=R_{\mathrm{prox}}^\top R_{\mathrm{dist}}.
+\end{equation}
+ماتریس‌ها با توالی کاردان درون‌محور \lr{XYZ} و تابع \lr{\texttt{Rotation.as\_euler}} در \lr{SciPy} تجزیه شدند~\cite{scipyrotation}. برای
+\(R=R_x(\phi)R_y(\theta)R_z(\psi)\)، دور از تکینگی:
+\[
+\theta=\arcsin(r_{13}),\qquad
+\phi=\operatorname{atan2}(-r_{23},r_{33}),\qquad
+\psi=\operatorname{atan2}(-r_{12},r_{11}).
+\]
+مؤلفه متناظر آزمون ایستا از سری زاویه کم شد. قرارداد مثبت هر مؤلفه در جدول~\ref{tab:signs} مشخص است. ماتریس‌های هر هفت سگمنت و شش دوران نسبی از نظر \(R^\top R=I\) و \(\det R=+1\) بررسی شدند.
+
+\begin{table}[H]\centering\small
+\caption{قرارداد علامت پس از صفرکردن ایستا}\label{tab:signs}
+\begin{tabularx}{.70\linewidth}{@{}Y cc@{}}
+\toprule
+حرکت با علامت مثبت & راست & چپ\\\midrule
+فلکشن ران & \(+\phi\) & \(+\phi\)\\
+فلکشن زانو & \(-\phi\) & \(-\phi\)\\
+دورسی‌فلکشن مچ & \(+\phi\) & \(+\phi\)\\
+اداکشن مچ & \(+\psi\) & \(-\psi\)\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\plot{.66}{\BriefDir/03_local_frames.png}{چارچوب‌های آناتومیکی. قرمز، سبز و آبی به‌ترتیب محورهای \(X\)، \(Y\) و \(Z\) هستند.}{fig:frames}
+
+\clearpage
+\subsection{فیلتر و مشتق‌گیری عددی}\label{sec:filter}
+باقیمانده زاویه خام نسبت به زاویه هموارشده برای فرکانس‌های آزمایشی \lr{2} تا \lr{20 Hz} با گام \lr{0.5 Hz} محاسبه شد. به بخش فرکانس بالای منحنی \lr{RMS} ترکیبی هشت کانال یک خط برازش داده شد. فرکانس اولیه، فرکانسی بود که باقیمانده آن کمترین فاصله را با عرض از مبدأ خط برازش داشت~\cite{winter}. برآورد اولیه به بازه \lr{4--10 Hz} محدود شد.
+
+فیلتر باترورث مرتبه دوم در مسیر رفت و برگشت اعمال شد. برای دستیابی به بهره \(-3\,\mathrm{dB}\) در فرکانس قطع مؤثر \(f_c\) پس از دو گذر، فرکانس طراحی تک‌گذر \(f_d\) از رابطه زیر به دست آمد:
+\[
+f_d=\frac{f_s}{\pi}\arctan\!\left[
+  \frac{\tan(\pi f_c/f_s)}{(\sqrt 2-1)^{1/(2n)}}\right],\qquad n=2.
+\]
+مشتق در نقاط داخلی با تفاضل مرکزی و در دو انتهای رکورد با تقریب یک‌طرفه مرتبه دوم محاسبه شد. با عملگر مشتق گسسته \(D\) داریم:
+\[
+(Dq)_i \simeq \frac{q_{i+1}-q_{i-1}}{2\Delta t},\qquad
+\dot q=Dq,\qquad \ddot q=D(Dq).
+\]
+سه مسیر مقایسه شد: مشتق زاویه خام، فیلتر پیش از مشتق، و فیلتر پس از مشتق. پردازش روی بخش معتبر رکورد و پیش از برش پنجره انجام شد. برای محاسبه \lr{RMS} مشتق‌ها، \lr{0.25 s} از هر انتهای پنجره کنار گذاشته شد. درصد کاهش از رابطه \(100(1-\mathrm{RMS}_{\mathrm{filtered}}/\mathrm{RMS}_{\mathrm{raw}})\) به دست آمد.
+
+\subsection{تشخیص تماس پا و نرمال‌سازی چرخه}\label{sec:events}
+\ifrealdata
+نیروی عمودی هر باند با فرکانس قطع \lr{20 Hz} هموار شد. عبور رو به بالا از آستانه \lr{20 N} نامزد شروع تماس بود، به شرط آنکه سطح نیرو دست‌کم \lr{0.15 s} بالای آستانه باقی بماند. باندها بر اساس موقعیت جانبی پاشنه‌ها به دو پا نسبت داده شدند. زمان تماس با قله موقعیت قدامی پاشنه همان پا نسبت به لگن، در محدوده \lr{120 ms}، تطبیق داده شد. زمان عبور نیرو از آستانه، مرجع صفر چرخه بود.
+\else
+مرزهای چرخه از قله‌های متوالی موقعیت قدامی پاشنه همان پا نسبت به لگن برآورد شدند.
+\fi
+
+فقط چرخه‌های کامل با مدت \lr{0.65--1.80 s} در تحلیل وارد شدند. زاویه زانو بین دو تماس متوالی همان پا به ۱۰۱ نمونه روی محور صفر تا صد درصد درون‌یابی شد. سپس میانگین و انحراف معیار زاویه بین چرخه‌ها در هر درصد محاسبه شد.
+
+\clearpage
+\section{نتایج}\label{sec:results}
+\subsection{زاویه‌ها و دامنه حرکت}
+جدول~\ref{tab:rom} حدود و دامنه زاویه فیلترشده را در کل پنجره نشان می‌دهد. دامنه زانو در بخش~\ref{sec:knee} از منحنی میانگین چرخه‌های هم‌ترازشده به دست آمده است.
+
+\begin{table}[H]\centering\small
+\caption{حدود و دامنه زاویه در پنجره تحلیل. همه مقادیر بر حسب درجه‌اند.}\label{tab:rom}
+\begin{tabularx}{.96\linewidth}{@{}Y rrr rrr@{}}
+\toprule
+& \multicolumn{3}{c}{سمت راست} & \multicolumn{3}{c}{سمت چپ}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+متغیر & کمینه & بیشینه & دامنه & کمینه & بیشینه & دامنه\\\midrule
+فلکشن ران & \angleCells{R_hip_flex} & \angleCells{L_hip_flex}\\
+فلکشن زانو & \angleCells{R_knee_flex} & \angleCells{L_knee_flex}\\
+دورسی‌فلکشن مچ & \angleCells{R_ankle_dorsi} & \angleCells{L_ankle_dorsi}\\
+اداکشن مچ & \angleCells{R_ankle_add} & \angleCells{L_ankle_add}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\plot{.96}{\BriefDir/overview_angles.png}{زاویه‌های فیلترشده. ستون نارنجی سمت راست و ستون آبی سمت چپ را نشان می‌دهد.}{fig:angles}
+
+\clearpage
+\subsection{نرخ زاویه و اثر هموارسازی}
+فرکانس قطع برآوردشده و مقدار مؤثر به‌ترتیب \lr{\FcEstimate} و \lr{\Fc} هرتز بودند. شکل~\ref{fig:filter} انتخاب فرکانس قطع بر اساس باقیمانده و شکل~\ref{fig:spectrum} اثر فیلتر بر طیف توان کانال‌ها را نشان می‌دهد.
+
+\plot{.98}{\BriefDir/04_residual_analysis.png}{انتخاب فرکانس قطع بر اساس منحنی باقیمانده. خط قائم نقطه قطع مؤثر را نشان می‌دهد.}{fig:filter}
+\plot{.98}{\BriefDir/05_spectrum.png}{میانگین طیف توان کانال‌ها پیش و پس از فیلتر.}{fig:spectrum}
+
+\clearpage
+\subsubsection*{منحنی‌های نرخ زاویه}
+\plot{.98}{\BriefDir/overview_velocity.png}{نرخ تغییر مؤلفه‌های زاویه‌ای پس از فیلتر، بر حسب درجه بر ثانیه.}{fig:velocity}
+
+\clearpage
+\subsection{شتاب زاویه و مقایسه ترتیب عملیات}
+\begin{table}[H]\centering\small
+\caption{مقایسه \lr{RMS} مشتق خام و مشتق پس از هموارسازی}\label{tab:filtering}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabularx}{.98\linewidth}{@{}Y rrr rrr@{}}
+\toprule
+& \multicolumn{3}{c}{نرخ زاویه (درجه بر ثانیه)} &
+  \multicolumn{3}{c}{شتاب زاویه (درجه بر مجذور ثانیه)}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+کانال & خام & هموار & کاهش (درصد) & خام & هموار & کاهش (درصد)\\\midrule
+ران راست، فلکشن & \filterCells{R_hip_flex}\\
+زانو راست، فلکشن & \filterCells{R_knee_flex}\\
+مچ راست، دورسی‌فلکشن & \filterCells{R_ankle_dorsi}\\
+مچ راست، اداکشن & \filterCells{R_ankle_add}\\
+\addlinespace[2pt]
+ران چپ، فلکشن & \filterCells{L_hip_flex}\\
+زانو چپ، فلکشن & \filterCells{L_knee_flex}\\
+مچ چپ، دورسی‌فلکشن & \filterCells{L_ankle_dorsi}\\
+مچ چپ، اداکشن & \filterCells{L_ankle_add}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\plot{.96}{\BriefDir/overview_acceleration.png}{مشتق دوم مؤلفه‌های زاویه‌ای پس از فیلتر، بر حسب درجه بر مجذور ثانیه.}{fig:acceleration}
+
+\clearpage
+\subsubsection*{نمونه مقایسه ترتیب فیلتر و مشتق}
+\ifrealdata
+افت \lr{RMS} شتاب در هر هشت کانال از افت \lr{RMS} نرخ همان کانال بیشتر بود. در فلکشن زانوی راست، نرخ حدود ۱۷ درصد و شتاب حدود ۷۰ درصد کاهش یافت.
+\fi
+در بخش داخلی پنجره، اختلاف \lr{RMS} میان مسیرهای «فیلتر سپس مشتق» و «مشتق سپس فیلتر» در دقت پنج رقم اعشار فایل خروجی به صفر گرد شد. شکل‌های~\ref{fig:velocity-check} و~\ref{fig:derivative-check} هم‌پوشانی این دو مسیر را برای زانوی راست نشان می‌دهند.
+
+\plot{.98}{\BriefDir/velocity/R_knee_flex.png}{نرخ فلکشن زانوی راست در سه مسیر پردازش.}{fig:velocity-check}
+\plot{.98}{\BriefDir/acceleration/R_knee_flex.png}{شتاب فلکشن زانوی راست در سه مسیر پردازش.}{fig:derivative-check}
+
+\clearpage
+\subsection{چرخه فلکشن زانو}\label{sec:knee}
+\ifrealdata
+در پنجره تحلیل، \lr{\ForceEventCount} تماس با بیشینه اختلاف \lr{\ForceMaxDelta\,ms} میان قله پاشنه و شروع تماس نیرو پذیرفته شد. از این تماس‌ها چهار چرخه کامل در راست و سه چرخه در چپ به دست آمد.
+\fi
+
+\plot{.99}{\BriefDir/06_knee_cycles.png}{چرخه‌های کامل فلکشن زانو. خط پررنگ میانگین و نوار سایه‌دار یک انحراف معیار بین چرخه‌ها را نشان می‌دهد.}{fig:knee}
+
+\begin{table}[H]\centering\small
+\caption{شاخص‌های منحنی میانگین فلکشن زانو به تفکیک سمت}\label{tab:knee}
+\begin{tabularx}{.97\linewidth}{@{}Y c r r r r@{}}
+\toprule
+سمت & چرخه کامل & کمینه (درجه) & اوج (درجه) & فاز اوج (درصد) & دوره (ثانیه)\\\midrule
+\csvreader[late after line=\\]{\ResultDir/tables/knee_cycle_metrics.csv}
+  {1=\leg,2=\countcycle,3=\peak,4=\minimum,5=\phasevalue,6=\periodvalue}
+  {\cycleSide{\leg} & \lr{\countcycle} & \numbercell{\minimum} & \numbercell{\peak} & \lr{\phasevalue} & \numbercell[2]{\periodvalue}}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\ifrealdata
+اوج منحنی میانگین در هر دو سمت در ۷۲ درصد چرخه دیده شد. اوج زانوی راست \lr{72.9} درجه و اوج زانوی چپ \lr{60.4} درجه بود. دامنه منحنی‌های میانگین در راست \lr{70.2} و در چپ \lr{69.2} درجه بود.
+\fi
+
+\clearpage
+\section{بحث}\label{sec:discussion}
+\ifrealdata
+در هر دو سمت، اوج فلکشن میانگین در بخش پایانی چرخه رخ داد و زاویه تا تماس بعدی کاهش یافت. این الگو با شکل \lr{2G} مقاله \lr{Fukuchi} و همکاران هم‌خوان است~\cite{fukuchi}. شکل ۳ مقاله مجموعه داده نیز در شرایط مشابه برای آزمودنی ۱، اوج فلکشن را نزدیک ۷۰ درصد چرخه نشان می‌دهد~\cite{vdz}. در آن شکل فلکشن با علامت منفی نمایش داده شده است.
+
+در شش چرخه از هفت چرخه کامل، نیروی عمودی باند مربوط در زمان اوج همان چرخه کمتر از آستانه \lr{20 N} بود. در آخرین چرخه سمت چپ، نیرو در زمان اوج از آستانه بیشتر بود (حدود \lr{42 N}). به همین دلیل، زمان اوج به‌صورت درصد چرخه گزارش شده است و قرار گرفتن آن در فاز نوسان برای همه چرخه‌ها قطعی نیست.
+
+اختلاف اوج‌های راست و چپ حدود \lr{12.5} درجه بود، اما دامنه منحنی‌های میانگین تنها حدود یک درجه تفاوت داشت. مقایسه اوج در کنار کمینه و دامنه، تفاوت سطح مطلق زاویه را از تفاوت میزان حرکت جدا می‌کند.
+
+دامنه فلکشن ران در هر دو سمت نزدیک به ۴۱ درجه بود. دورسی‌فلکشن مچ نیز در هر دو سمت حدود ۳۱ درجه تغییر کرد، با این حال کمینه و بیشینه آن در زوایای متفاوتی قرار داشتند.
+\fi
+
+افت بیشتر \lr{RMS} شتاب در مقایسه با نرخ زاویه با حساسیت بالاتر مشتق دوم به مؤلفه‌های فرکانس بالا سازگار است. شباهت دو مسیر هموارشده در این پنجره نیز با جابه‌جایی تقریبی فیلتر و مشتق گسسته در نقاط دور از مرزهای رکورد هم‌خوان است. این کمیت‌ها نرخ و شتاب مؤلفه‌های کاردان‌اند. محاسبه بردار سرعت زاویه‌ای به نگاشت سینماتیکی متناظر نیاز دارد.
+
+\subsection{حدود تفسیر}
+بیشینه خطای مؤلفه‌ای \(R^\top R-I\) و بیشینه \(\lvert\det R-1\rvert\) به‌ترتیب \lr{\OrthError} و \lr{\DetError} بود. این کنترل، ویژگی‌های عددی ماتریس دوران را می‌سنجد.
+
+تروکانتر بزرگ یک نشانگر سطحی برای تقریب راستای طولی ران است. تعیین صفر در ثبت ایستا، حرکت بافت نرم نسبت به استخوان و استفاده از یک نشانگر قوزک در چارچوب فنی پا همگی می‌توانند بر زاویه مطلق، به‌ویژه در مچ، اثر بگذارند.
+\ifrealdata
+مقایسه دو سمت بر نمونه‌ای کوتاه از یک آزمودنی و یک وضعیت راه‌رفتن روی تردمیل استوار است. بررسی پایداری اختلاف مشاهده‌شده به پنجره‌ها و آزمودنی‌های بیشتری نیاز دارد.
+\else
+نتایج این اجرا به رفتار محاسبات روی ورودی آزمون مصنوعی محدود است.
+\fi
+
+\section{نتیجه‌گیری}\label{sec:conclusion}
+\ifrealdata
+ساخت چارچوب‌های سگمنت از \lr{\NFrames} فریم ثبت حرکت، برآورد هشت مؤلفه زاویه‌ای و محاسبه مشتق‌های آن‌ها را ممکن کرد. هم‌تراز کردن چرخه‌ها با نیروی تردمیل نشان داد که در این آزمون، زمان اوج و دامنه فلکشن در دو سمت نزدیک‌تر از مقدار مطلق اوج بودند. این تفاوت اهمیت گزارش جداگانه زمان اوج، مقدار اوج و دامنه را نشان می‌دهد.
+\else
+اجرای آزمایشی، زنجیره محاسبات را از خواندن نشانگرها تا ساخت چارچوب‌ها، برآورد زاویه‌ها و تولید خروجی‌های تحلیل بررسی کرد.
+\fi
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{منابع}
+\begingroup
+\small
+\renewcommand{\refname}{\hfill\rl{منابع}}
+\begin{LTR}
+\begin{thebibliography}{9}
+\resetlatinfont
+\bibitem{course} Farahmand, F. \textit{Musculoskeletal Biomechanics}. Sharif University of Technology.
+Course slides on skeletal modeling and kinematic measurements.
+
+\bibitem{winter} Winter, D. A. (2009). \textit{Biomechanics and Motor Control of Human Movement}. 4th ed., Wiley.
+Section 3.4.4.3, \textit{Choice of Cutoff Frequency: Residual Analysis}.
+
+\bibitem{vdz} van der Zee, T. J., Mundinger, E. M., \& Kuo, A. D. (2022).
+A biomechanics dataset of healthy human walking at various speeds, step lengths and step widths.
+\textit{Scientific Data}, 9, 704. \href{https://doi.org/10.1038/s41597-022-01817-1}{DOI}
+
+\bibitem{vdzdata} van der Zee, T., Mundinger, E., \& Kuo, A. (2022).
+\textit{Level 1 - C3D files} (v1) [Data set]. Figshare.
+\href{https://doi.org/10.6084/m9.figshare.19718500.v1}{DOI} (CC0).
+
+\bibitem{scipyrotation} The SciPy community. \textit{SciPy Reference Manual}.
+\href{https://docs.scipy.org/doc/scipy/reference/generated/scipy.spatial.transform.Rotation.as_euler.html}{\texttt{Rotation.as\_euler}}.
+
+\bibitem{fukuchi} Fukuchi, C. A., Fukuchi, R. K., \& Duarte, M. (2018).
+A public dataset of overground and treadmill walking kinematics and kinetics in healthy individuals.
+\textit{PeerJ}, 6, e4640. \href{https://doi.org/10.7717/peerj.4640}{DOI}
+\end{thebibliography}
+\end{LTR}
+\endgroup
+
+\noindent\textbf{یادداشت ابزارها.}
+در پیاده‌سازی و ویرایش گزارش از \lr{ChatGPT} کمک گرفته شد.
+
+\appendix
+\section{بازتولید و فایل‌های همراه}\label{sec:reproduce}
+فایل‌های زیر از پوشه \code{results/\ResultMode/} قابل بررسی‌اند. فرمان بازتولید تحلیل و ساخت گزارش در راهنمای همراه آمده است.
+
+\begin{table}[H]\centering\small
+\caption{فایل‌ها و پوشه‌های کلیدی برای بازبینی نتایج}\label{tab:outputs}
+\begin{tabularx}{.97\linewidth}{@{}p{.53\linewidth}Y@{}}
+\toprule
+مسیر & محتوای قابل بررسی\\\midrule
+\code{processed/reference\_window\_m.csv} & مختصات پنجره در دستگاه تحلیل\\
+\code{processed/rotation\_matrices.npz} & ماتریس‌های سگمنت و دوران نسبی\\
+\code{tables/summary.csv} & حدود زاویه و شاخص‌های مشتق\\
+\ifrealdata \code{tables/gait\_events.csv} & تماس‌های نیرو و زمان قله پاشنه\\ \fi
+\code{tables/knee\_cycle\_metrics.csv} & شاخص‌های چرخه فلکشن زانو\\
+\code{figures/brief/} و \code{figures/complete/} & شکل‌های ارائه و کنترل نشانگرها\\
+\code{animations/brief/} و \code{animations/complete/} & نمایش با سرعت ثبت حرکت\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\section{شکل‌های کنترل کیفیت}\label{sec:appendix}
+نسخه‌های برچسب‌دار، جایگاه نشانگرها و جهت محورهای محلی را در پنجره تحلیل نشان می‌دهند.
+
+\plot{.88}{\CompleteDir/01_marker_locations.png}{آرایش سه‌بعدی نشانگرها با برچسب‌های کامل.}{fig:fullmarkers}
+
+\clearpage
+\subsubsection*{محورهای محلی سگمنت‌ها}
+\plot{.88}{\CompleteDir/03_local_frames.png}{چارچوب‌های آناتومیکی سگمنت‌ها در همان پنجره تحلیل.}{fig:fullframe}
+
+\clearpage
+\subsubsection*{مسیرهای برچسب‌دار}
+\plot{.99}{\CompleteDir/02_trajectories.png}{مسیر کامل نشانگرها با برچسب‌ها در صفحات فرونتال و ساژیتال.}{fig:fulltraj}
+
+\end{document}

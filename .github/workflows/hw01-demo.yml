@@ -43,5 +43,5 @@ jobs:
       - name: Compile report twice with XeLaTeX
         working-directory: HW01_Gait_Kinematics/report
         run: |
-          xelatex -jobname=main -interaction=nonstopmode -halt-on-error '\def\ResultDir{../results/demo}\input{main.tex}'
-          xelatex -jobname=main -interaction=nonstopmode -halt-on-error '\def\ResultDir{../results/demo}\input{main.tex}'
+          xelatex -jobname=HW01_Gait_Kinematics_Demo -interaction=nonstopmode -halt-on-error '\def\ResultDir{../results/demo}\input{HW01_Gait_Kinematics_Report.tex}'
+          xelatex -jobname=HW01_Gait_Kinematics_Demo -interaction=nonstopmode -halt-on-error '\def\ResultDir{../results/demo}\input{HW01_Gait_Kinematics_Report.tex}'

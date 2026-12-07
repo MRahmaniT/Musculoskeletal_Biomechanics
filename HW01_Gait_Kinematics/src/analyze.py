@@ -83,7 +83,8 @@ def visualize(p,fs,out,tag,no_animation):
         else: anim.save(path.with_suffix('.gif'),writer=PillowWriter(fps=fps),dpi=90)
         plt.close(fig)
     fps=30 if shutil.which('ffmpeg') else 25; frames=np.minimum(np.rint(np.arange(5*fps)*fs/fps).astype(int),n-1)
-    animation(out/'animations/gait_1x.mp4',False); animation(out/'animations/brief/gait_1x.mp4',False); animation(out/'animations/complete/gait_1x.mp4',True)
+    for variant, annotated in (('brief', False), ('complete', True)):
+        animation(out/'animations'/variant/f'gait_{variant}_1x.mp4', annotated)
 def frames_plot(p,r,out,tag):
     brief,complete=variant_dirs(out); i=len(next(iter(p.values())))//2
     fig=plt.figure(figsize=(9,7)); ax=fig.add_subplot(111,projection='3d')

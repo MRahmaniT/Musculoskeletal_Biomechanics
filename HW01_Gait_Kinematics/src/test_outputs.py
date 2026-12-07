@@ -52,9 +52,11 @@ def main():
             path = out/'figures'/variant/name
             assert path.exists() and path.stat().st_size > 1000, path
     for variant in ('brief','complete'):
-        mp4 = out/'animations'/variant/'gait_1x.mp4'
-        gif = out/'animations'/variant/'gait_1x.gif'
-        assert (mp4.exists() and mp4.stat().st_size > 1000) or (gif.exists() and gif.stat().st_size > 1000)
+        directory = out/'animations'/variant
+        candidates = [directory/f'{stem}.{ext}'
+                      for stem in (f'gait_{variant}_1x', 'gait_1x')
+                      for ext in ('mp4', 'gif')]
+        assert any(p.is_file() and p.stat().st_size > 1000 for p in candidates), directory
     print('PASS: brief/complete figures, animation, and provenance metadata are present.')
 
 if __name__ == '__main__':
