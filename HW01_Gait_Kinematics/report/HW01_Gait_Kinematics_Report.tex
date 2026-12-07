@@ -161,13 +161,17 @@
 
 در گروه‌های دوطرفه، پیشوند \lr{R} یا \lr{L} سمت نشانگر را مشخص می‌کند. \ifrealdata برچسب‌های \lr{RLEP} و \lr{LLEP} برای اپی‌کندیل خارجی زانو و برچسب‌های کوتاه \lr{REP} و \lr{LEP} برای آرنج ثبت شده‌اند.\fi
 
-\plot{.64}{\BriefDir/01_marker_locations.png}{آرایش سه‌بعدی نشانگرها. رنگ نارنجی سمت راست و رنگ آبی سمت چپ بدن را مشخص می‌کند.}{fig:markers}
+نمای سه‌بعدی شکل~\ref{fig:markers} جایگاه نشانگرهای جدول~\ref{tab:markers} را در یک فریم نشان می‌دهد. برچسب‌ها امکان تفکیک خوشه‌های ران و ساق از نشانگرهای سطحی مفصل را فراهم می‌کنند.
+
+\clearpage
+\subsubsection*{آرایش نشانگرها در یک فریم}
+\plot{.88}{\CompleteDir/01_marker_locations.png}{آرایش سه‌بعدی نشانگرها با برچسب‌های کامل. رنگ نارنجی سمت راست و رنگ آبی سمت چپ بدن را مشخص می‌کند.}{fig:markers}
 
 \clearpage
 \subsubsection*{مسیر نشانگرها}
-\plot{.98}{\BriefDir/02_trajectories.png}{مسیر نشانگرها در صفحه فرونتال (چپ) و صفحه ساژیتال (راست)، بر حسب متر.}{fig:trajectories}
+\plot{.99}{\CompleteDir/02_trajectories.png}{مسیر نشانگرهای برچسب‌دار در صفحه فرونتال (چپ) و صفحه ساژیتال (راست)، بر حسب متر.}{fig:trajectories}
 
-خطوط اتصال در شکل~\ref{fig:markers} آرایش نشانگرها را مشخص می‌کنند. شکل~\ref{fig:trajectories} مسیر آن‌ها را در طول پنجره تحلیل نشان می‌دهد. انیمیشن با سرعت واقعی ثبت ساخته شد. نسخه کامل، برچسب‌های نشانگر را نیز نمایش می‌دهد.
+شکل~\ref{fig:trajectories} حرکت هر نشانگر را در طول پنجره تحلیل نشان می‌دهد. برای نمونه، مسیر پاشنه‌ها با برچسب‌های \lr{RCAL} و \lr{LCAL} در نمای ساژیتال قابل دنبال کردن است. موقعیت قدامی همین دو نشانگر در تطبیق رویدادهای تماس به‌کار رفت. انیمیشن همراه، ترتیب زمانی حرکت را با سرعت واقعی ثبت نشان می‌دهد.
 
 \clearpage
 \subsection{چارچوب فنی و کالیبراسیون ایستا}\label{sec:frames}
@@ -209,8 +213,14 @@ R_{\mathrm{anat},s}(t)=R_{\mathrm{tech},s}(t)C_s.
 \end{equation}
 
 \clearpage
+\subsubsection*{جهت دستگاه‌های آناتومیکی}
+\plot{.88}{\CompleteDir/03_local_frames.png}{چارچوب‌های آناتومیکی لگن، ران، ساق و پا در یک فریم. قرمز، سبز و آبی به‌ترتیب محورهای \(X\)، \(Y\) و \(Z\) هستند.}{fig:frames}
+
+در شکل~\ref{fig:frames}، برچسب هر سگمنت چارچوب آن را مشخص می‌کند. این نما جهت محورهای ران و ساق را پیش از محاسبه دوران نسبی زانو نشان می‌دهد.
+
+\clearpage
 \subsection{زاویه‌های مفصلی و قرارداد علامت}\label{sec:angles}
-دوران نسبی با بیان جهت سگمنت دورتر در دستگاه سگمنت نزدیک‌تر به تنه محاسبه شد. زوج‌های سگمنت عبارت‌اند از لگن و ران، ران و ساق، و ساق و پا.
+دوران نسبی از چارچوب‌های شکل~\ref{fig:frames} و با بیان جهت سگمنت دورتر در دستگاه سگمنت نزدیک‌تر به تنه محاسبه شد. زوج‌های سگمنت عبارت‌اند از لگن و ران، ران و ساق، و ساق و پا.
 \begin{equation}
 R_{\mathrm{rel}}=R_{\mathrm{prox}}^\top R_{\mathrm{dist}}.
 \end{equation}
@@ -235,8 +245,6 @@ R_{\mathrm{rel}}=R_{\mathrm{prox}}^\top R_{\mathrm{dist}}.
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\plot{.66}{\BriefDir/03_local_frames.png}{چارچوب‌های آناتومیکی. قرمز، سبز و آبی به‌ترتیب محورهای \(X\)، \(Y\) و \(Z\) هستند.}{fig:frames}
 
 \clearpage
 \subsection{فیلتر و مشتق‌گیری عددی}\label{sec:filter}
@@ -442,19 +450,5 @@ A public dataset of overground and treadmill walking kinematics and kinetics in 
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\clearpage
-\section{شکل‌های کنترل کیفیت}\label{sec:appendix}
-نسخه‌های برچسب‌دار، جایگاه نشانگرها و جهت محورهای محلی را در پنجره تحلیل نشان می‌دهند.
-
-\plot{.88}{\CompleteDir/01_marker_locations.png}{آرایش سه‌بعدی نشانگرها با برچسب‌های کامل.}{fig:fullmarkers}
-
-\clearpage
-\subsubsection*{محورهای محلی سگمنت‌ها}
-\plot{.88}{\CompleteDir/03_local_frames.png}{چارچوب‌های آناتومیکی سگمنت‌ها در همان پنجره تحلیل.}{fig:fullframe}
-
-\clearpage
-\subsubsection*{مسیرهای برچسب‌دار}
-\plot{.99}{\CompleteDir/02_trajectories.png}{مسیر کامل نشانگرها با برچسب‌ها در صفحات فرونتال و ساژیتال.}{fig:fulltraj}
 
 \end{document}
