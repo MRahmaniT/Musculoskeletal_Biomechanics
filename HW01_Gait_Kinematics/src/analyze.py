@@ -25,13 +25,10 @@ def variant_dirs(out):
         (d/'angles').mkdir(parents=True,exist_ok=True); (d/'velocity').mkdir(parents=True,exist_ok=True); (d/'acceleration').mkdir(parents=True,exist_ok=True)
     (out/'animations'/'brief').mkdir(parents=True,exist_ok=True); (out/'animations'/'complete').mkdir(parents=True,exist_ok=True)
     return brief,complete
-def sync_analytic_figures(out,brief,complete):
-    """Keep legacy report paths, and mirror analytical plots into both variants."""
-    for src in (out/'figures').rglob('*.png'):
-        if 'brief' in src.parts or 'complete' in src.parts: continue
-        rel=src.relative_to(out/'figures')
-        (brief/rel.parent).mkdir(parents=True,exist_ok=True); (complete/rel.parent).mkdir(parents=True,exist_ok=True)
-        shutil.copy2(src,brief/rel)
+def sync_analytic_figures(brief,complete):
+    """Share numerical plots without overwriting the annotated marker views."""
+    for src in brief.rglob('*.png'):
+        rel=src.relative_to(brief)
         if rel.as_posix() not in {'01_marker_locations.png', '02_trajectories.png', '03_local_frames.png'}:
             shutil.copy2(src,complete/rel)
 def visualize(p,fs,out,tag,no_animation):
@@ -48,7 +45,7 @@ def visualize(p,fs,out,tag,no_animation):
         ax.set_box_aspect(span); ax.set(xlabel='Right X (m)',ylabel='Anterior Y (m)',zlabel='Superior Z (m)'); ax.view_init(elev=15,azim=-55)
     fig=plt.figure(figsize=(10,7)); ax=fig.add_subplot(111,projection='3d'); setup(ax); q=xyz[n//2]; ax.scatter(*q.T,c=colors,s=20)
     for a,b in links: ax.plot(*q[[a,b]].T,c='#85919a',lw=1)
-    ax.set_title(tag+' | Marker locations | brief'); save(fig,out/'figures/01_marker_locations.png'); shutil.copy2(out/'figures/01_marker_locations.png',brief/'01_marker_locations.png')
+    ax.set_title(tag+' | Marker locations | brief'); save(fig,brief/'01_marker_locations.png')
     fig=plt.figure(figsize=(13,9)); ax=fig.add_subplot(111,projection='3d'); setup(ax); ax.scatter(*q.T,c=colors,s=28)
     for a,b in links: ax.plot(*q[[a,b]].T,c='#85919a',lw=1.2)
     for i,k in enumerate(keys):
@@ -60,7 +57,7 @@ def visualize(p,fs,out,tag,no_animation):
             ax.plot(xyz[:,i,u],xyz[:,i,v],color=colors[i],alpha=.3,lw=.6)
             if np.isfinite(q[i]).all(): ax.scatter(q[i,u],q[i,v],c=colors[i],s=12)
         ax.set_title(name); ax.set_aspect('equal'); ax.set_xlabel('Position (m)'); ax.set_ylabel('Height (m)')
-    fig.suptitle(tag+' | Marker trajectories | brief'); save(fig,out/'figures/02_trajectories.png'); shutil.copy2(out/'figures/02_trajectories.png',brief/'02_trajectories.png')
+    fig.suptitle(tag+' | Marker trajectories | brief'); save(fig,brief/'02_trajectories.png')
     fig,axes=plt.subplots(1,2,figsize=(14,7))
     for ax,(u,v,name) in zip(axes,[(0,2,'Frontal'),(1,2,'Sagittal')]):
         for i,k in enumerate(keys):
@@ -91,7 +88,7 @@ def frames_plot(p,r,out,tag):
     for k,markers in TRIPLE.items():
         o=np.mean([p[a][i] for a in markers],axis=0); ax.scatter(*o,c='#555555',s=12); ax.text(*o,k,fontsize=9)
         for j,c in enumerate(['#c33','#298b3a','#2368b4']): ax.quiver(*o,*r[k][i,:,j],length=.12,color=c,normalize=True)
-    ax.set(xlabel='X (m)',ylabel='Y (m)',zlabel='Z (m)',title=tag+' | local axes (X red, Y green, Z blue) | brief'); ax.set_box_aspect((.65,.65,1)); ax.view_init(12,-55); save(fig,out/'figures/03_local_frames.png'); shutil.copy2(out/'figures/03_local_frames.png',brief/'03_local_frames.png')
+    ax.set(xlabel='X (m)',ylabel='Y (m)',zlabel='Z (m)',title=tag+' | local axes (X red, Y green, Z blue) | brief'); ax.set_box_aspect((.65,.65,1)); ax.view_init(12,-55); save(fig,brief/'03_local_frames.png')
     fig=plt.figure(figsize=(12,9)); ax=fig.add_subplot(111,projection='3d')
     for k,markers in TRIPLE.items():
         o=np.mean([p[a][i] for a in markers],axis=0); ax.scatter(*o,c='#555555',s=18); ax.text(*o,k,fontsize=8,bbox=dict(boxstyle='round,pad=.15',fc='white',alpha=.7,ec='none'))
@@ -158,7 +155,7 @@ def knee_cycles(p,r,q,fs,out,tag,contacts=None):
         else: ax[si].text(.5,.5,'No complete detected cycles',transform=ax[si].transAxes,ha='center')
         ax[si].set_title(s+' knee'); ax[si].set_xlabel('Gait cycle (%)' if contacts is not None else 'Approx. gait cycle (%)'); ax[si].set_ylabel('Flexion (deg)')
     event_label = 'force onset matched to heel motion' if contacts is not None else 'heel-position event proxy'
-    fig.suptitle(tag+' | Knee flexion | '+event_label); save(fig,out/'figures/06_knee_cycles.png')
+    fig.suptitle(tag+' | Knee flexion | '+event_label); save(fig,out/'figures/brief/06_knee_cycles.png')
     pd.DataFrame(events,columns=['side','belt','force_onset_s','heel_peak_s','difference_ms']).to_csv(out/'tables/gait_events.csv',index=False,float_format='%.6f')
     pd.DataFrame(records,columns=['side','cycles','mean_peak_deg','mean_min_deg','peak_phase_percent','mean_period_s']).to_csv(out/'tables/knee_cycle_metrics.csv',index=False)
     pd.DataFrame(rows,columns=['side','cycle_percent','mean_deg','sd_deg']).to_csv(out/'tables/knee_cycles.csv',index=False)
@@ -171,7 +168,7 @@ def main():
     if args.start<0: ap.error('--start must be nonnegative')
     if args.force_events and args.mode != 'real': ap.error('--force-events requires real mode')
     mode=args.mode; out=ROOT/'results'/mode; tag='SYNTHETIC DEMO' if mode=='demo' else 'MEASURED C3D'
-    for d in ['figures/angles','figures/velocity','figures/acceleration','animations','tables','processed']: (out/d).mkdir(parents=True,exist_ok=True)
+    for d in ('tables', 'processed'): (out/d).mkdir(parents=True,exist_ok=True)
     brief,complete=variant_dirs(out)
     if mode=='demo':
         walk=ROOT/'data/demo/synthetic_walk.csv'; static=ROOT/'data/demo/synthetic_static.csv'; p,fs=read_csv(walk); st,fs0=read_csv(static)
@@ -194,19 +191,19 @@ def main():
     qs=lowpass(q,fs,fc); v=deriv(q,fs); vpre=deriv(qs,fs); vpost=lowpass(v,fs,fc); a=deriv(v,fs); apre=deriv(vpre,fs); apost=lowpass(a,fs,fc)
     fig,ax=plt.subplots(figsize=(8,4.2))
     for i,k in enumerate(PARAMS): ax.plot(fcgrid,residual[:,i],alpha=.45,lw=.8,label=k)
-    ax.plot(fcgrid,meanres,color='black',lw=2,label='Combined RMS'); ax.plot(fcgrid,np.polyval(coeff,fcgrid),'--',color='gray',label='Tail fit'); ax.axhline(intercept,c='gray',ls=':'); ax.axvline(fc,c='#c33',ls='--',label=f'Used {fc:.1f} Hz'); ax.set(xlabel='Effective cutoff (Hz)',ylabel='Residual RMS (deg)',title=tag+' | cutoff selection'); ax.legend(ncol=3,fontsize=7); save(fig,out/'figures/04_residual_analysis.png')
-    fig,ax=plt.subplots(figsize=(8,4.2)); f,power=welch(q,fs=fs,nperseg=min(512,len(q)),axis=0); _,power2=welch(qs,fs=fs,nperseg=min(512,len(q)),axis=0); ax.semilogy(f,np.mean(power,axis=1),label='Raw angles'); ax.semilogy(f,np.mean(power2,axis=1),label='Filtered angles'); ax.axvline(fc,ls='--',c='#c33'); ax.set(xlim=(0,min(40,fs/2)),xlabel='Frequency (Hz)',ylabel='PSD (deg²/Hz)',title=tag+' | average power spectrum'); ax.legend(); save(fig,out/'figures/05_spectrum.png')
+    ax.plot(fcgrid,meanres,color='black',lw=2,label='Combined RMS'); ax.plot(fcgrid,np.polyval(coeff,fcgrid),'--',color='gray',label='Tail fit'); ax.axhline(intercept,c='gray',ls=':'); ax.axvline(fc,c='#c33',ls='--',label=f'Used {fc:.1f} Hz'); ax.set(xlabel='Effective cutoff (Hz)',ylabel='Residual RMS (deg)',title=tag+' | cutoff selection'); ax.legend(ncol=3,fontsize=7); save(fig,brief/'04_residual_analysis.png')
+    fig,ax=plt.subplots(figsize=(8,4.2)); f,power=welch(q,fs=fs,nperseg=min(512,len(q)),axis=0); _,power2=welch(qs,fs=fs,nperseg=min(512,len(q)),axis=0); ax.semilogy(f,np.mean(power,axis=1),label='Raw angles'); ax.semilogy(f,np.mean(power2,axis=1),label='Filtered angles'); ax.axvline(fc,ls='--',c='#c33'); ax.set(xlim=(0,min(40,fs/2)),xlabel='Frequency (Hz)',ylabel='PSD (deg²/Hz)',title=tag+' | average power spectrum'); ax.legend(); save(fig,brief/'05_spectrum.png')
     t=np.arange(len(q[win]))/fs; P={k:v[win] for k,v in p.items()}; R={k:v[win] for k,v in r.items()}; rawwin={k:v[offset:offset+len(t)] for k,v in raw.items()}; save_csv(out/'processed/raw_window_m.csv',rawwin,fs); save_csv(out/'processed/reference_window_m.csv',P,fs); visualize({k:v@ref for k,v in rawwin.items()},fs,out,tag,args.no_animation); frames_plot(P,R,out,tag)
     for i,k in enumerate(PARAMS):
         for folder,signals,labels,unit in [('angles',[q,qs],['Raw angle','Filtered angle'],'deg'),('velocity',[v,vpre,vpost],['Raw derivative','Filter then differentiate','Differentiate then filter'],'deg/s'),('acceleration',[a,apre,apost],['Raw second derivative','Filter then differentiate twice','Differentiate twice then filter'],'deg/s²')]:
             fig,ax=plt.subplots(figsize=(8,3.8))
             for j,(s,l) in enumerate(zip(signals,labels)): ax.plot(t,s[win,i],label=l,lw=1.6 if j else .85,alpha=1 if j else .62)
-            ax.set(xlabel='Time (s)',ylabel=unit,title=tag+' | '+k.replace('_',' ')); ax.legend(loc='best',fontsize=8); save(fig,out/'figures'/folder/(k+'.png'))
+            ax.set(xlabel='Time (s)',ylabel=unit,title=tag+' | '+k.replace('_',' ')); ax.legend(loc='best',fontsize=8); save(fig,brief/folder/(k+'.png'))
     for name,y,unit in [('angles',qs,'deg'),('velocity',vpre,'deg/s'),('acceleration',apre,'deg/s²')]:
         fig,ax=plt.subplots(4,2,figsize=(11,10),sharex=True)
         for i,k in enumerate(PARAMS): a0=ax[i%4,i//4]; a0.plot(t,y[win,i],color='#d97706' if i<4 else '#1976b5'); a0.set_title(k); a0.set_ylabel(unit)
         for a0 in ax[-1]: a0.set_xlabel('Time (s)')
-        fig.suptitle(tag+' | '+name); save(fig,out/'figures'/('overview_'+name+'.png'))
+        fig.suptitle(tag+' | '+name); save(fig,brief/('overview_'+name+'.png'))
     for name,signal in [('angles_raw',q),('angles_filtered',qs),('velocity_raw',v),('velocity_filter_first',vpre),('velocity_filter_last',vpost),('acceleration_raw',a),('acceleration_filter_first',apre),('acceleration_filter_last',apost)]:
         df=pd.DataFrame(signal[win],columns=PARAMS); df.insert(0,'time_s',t); df.to_csv(out/'tables'/(name+'.csv'),index=False,float_format='%.6f')
     np.savez_compressed(out/'processed/rotation_matrices.npz',time_s=t,**{k:x[win] for k,x in mat.items()},**R)
@@ -257,6 +254,6 @@ def main():
         for rec in cycles: f0.write(r'\lr{'+rec['side']+'} & '+' & '.join(f'{rec[k]:.2f}' if isinstance(rec[k],float) else str(rec[k]) for k in ['cycles','mean_min_deg','mean_peak_deg','peak_phase_percent','mean_period_s'])+r'\\'+'\n')
         if not cycles: f0.write(r'\multicolumn{6}{c}{No complete cycles}\\'+'\n')
         f0.write('}\n')
-    sync_analytic_figures(out,brief,complete)
+    sync_analytic_figures(brief,complete)
     print(json.dumps(meta,indent=2)); print('Saved:',out)
 if __name__=='__main__': main()

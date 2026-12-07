@@ -7,19 +7,16 @@ import math
 
 ROOT = Path(__file__).resolve().parents[1]
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument('--mode', choices=['demo', 'real'], default='demo')
-    args = parser.parse_args()
-    out = ROOT/'results'/args.mode
+def check_outputs(mode, root=ROOT):
+    out = root/'results'/mode
     meta = json.loads((out/'tables'/'metadata.json').read_text(encoding='utf-8'))
-    assert meta['mode'] == args.mode
+    assert meta['mode'] == mode
     assert meta['samples'] == 601 and meta['window_duration_s'] == 5
     assert meta['rotation_orthogonality_error'] < 1e-8
     assert meta['rotation_determinant_error'] < 1e-8
     values = (out/'report_values.tex').read_text(encoding='utf-8')
-    if args.mode == 'real':
-        provenance = json.loads((ROOT/'data/van_der_zee_provenance.json').read_text(encoding='utf-8'))
+    if mode == 'real':
+        provenance = json.loads((root/'data/van_der_zee_provenance.json').read_text(encoding='utf-8'))
         selection = provenance['report_selection']
         assert meta['dataset_provenance']['doi'] == provenance['dataset_doi']
         assert meta['walk_sha256'] == selection['walking_sha256']
@@ -46,6 +43,9 @@ def main():
     required = ['01_marker_locations.png','02_trajectories.png','03_local_frames.png',
                 '04_residual_analysis.png','05_spectrum.png','06_knee_cycles.png',
                 'overview_angles.png','overview_velocity.png','overview_acceleration.png']
+    figures = out/'figures'
+    assert all(path.relative_to(figures).parts[0] in ('brief', 'complete')
+               for path in figures.rglob('*.png')), 'Unexpected legacy plot outside the two variants'
     for variant in ('brief','complete'):
         assert len(list((out/'figures'/variant).rglob('*.png'))) == 33
         for name in required:
@@ -57,6 +57,13 @@ def main():
                       for stem in (f'gait_{variant}_1x', 'gait_1x')
                       for ext in ('mp4', 'gif')]
         assert any(p.is_file() and p.stat().st_size > 1000 for p in candidates), directory
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--mode', choices=['demo', 'real'], default='demo')
+    args = parser.parse_args()
+    check_outputs(args.mode)
     print('PASS: brief/complete figures, animation, and provenance metadata are present.')
 
 if __name__ == '__main__':
