@@ -86,9 +86,10 @@ if checkVisuals
         % macOS MATLAB started without the JVM cannot decode these MP4 files.
         if usejava('jvm')
             v = VideoReader(file);
-            assert(v.Duration > 2.8 && v.Duration < 3.1 && v.Width > 800 && hasFrame(v));
+            assert(abs(v.Duration-8) < .1 && abs(v.FrameRate-24) < .05 ...
+                && v.Width==1920 && v.Height==1088 && hasFrame(v));
             first = readFrame(v);
-            v.CurrentTime = 1.5;
+            v.CurrentTime = 4;
             second = readFrame(v);
             assert(nnz(first~=second)>1000,'The animation cursor did not move.');
         end
