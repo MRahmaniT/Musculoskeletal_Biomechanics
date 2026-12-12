@@ -1,0 +1,292 @@
+\documentclass[a4paper,12pt]{article}
+\usepackage{HomeWorkTemplate}
+\usepackage{booktabs,float,xcolor,tabularx,csvsimple,hyperref}
+\IfFileExists{newtxmath.sty}{\usepackage{newtxmath}}{}
+\usepackage[mathdigits=default]{xepersian}
+% Keep the course font when it is installed, with deterministic local fallbacks.
+\IfFileExists{/Users/mohammad/Library/Fonts/BNazanin.ttf}{%
+  \settextfont[Scale=1.1,Path=/Users/mohammad/Library/Fonts/,BoldFont=BNaznnBd.ttf]{BNazanin.ttf}%
+  \setdigitfont[Path=/System/Library/Fonts/Supplemental/]{Times New Roman.ttf}%
+}{\IfFontExistsTF{B Nazanin}{%
+  \settextfont[Scale=1.1]{B Nazanin}\setdigitfont{B Nazanin}%
+}{%
+  \settextfont[Scale=1.0]{Amiri}\setdigitfont{Amiri}%
+  \PackageWarningNoLine{MSB-HW2}{B Nazanin unavailable; using Amiri}%
+}}
+\IfFileExists{/System/Library/Fonts/Supplemental/Times New Roman.ttf}{%
+  \setlatintextfont[Scale=1,Path=/System/Library/Fonts/Supplemental/,BoldFont={Times New Roman Bold.ttf},ItalicFont={Times New Roman Italic.ttf},BoldItalicFont={Times New Roman Bold Italic.ttf}]{Times New Roman.ttf}%
+}{\IfFontExistsTF{Times New Roman}{%
+  \setlatintextfont[Scale=1]{Times New Roman}%
+}{%
+  \setlatintextfont[Scale=1]{Tinos}%
+  \PackageWarningNoLine{MSB-HW2}{Times New Roman unavailable; using Tinos}%
+}}
+\IfFileExists{/System/Library/Fonts/Menlo.ttc}{\setmonofont[Path=/System/Library/Fonts/]{Menlo.ttc}}{\setmonofont{DejaVu Sans Mono}}
+\definecolor{ProjectInk}{HTML}{162B44}
+\definecolor{ProjectAccent}{HTML}{2C4E78}
+\urlstyle{same}
+\linespread{1.16}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
+\setlength{\tabcolsep}{6pt}
+\setlength{\intextsep}{6pt plus 2pt minus 1pt}
+\renewcommand{\arraystretch}{1.2}
+\setcounter{tocdepth}{2}
+\hypersetup{colorlinks=true,allcolors=ProjectAccent,
+  pdftitle={HW02 - Muscle Synergies During Gait},
+  pdfauthor={Mohammad Rahmani Talab}}
+\renewcommand{\contentsname}{فهرست مطالب}
+
+\newcommand{\code}[1]{\lr{\texttt{#1}}}
+\newcommand{\BriefDir}{\ResultDir/figures/brief}
+\newcommand{\CompleteDir}{\ResultDir/figures/complete}
+\newcolumntype{Y}{>{\raggedleft\arraybackslash}X}
+\newcommand{\plot}[4]{%
+  \begin{figure}[H]\centering
+  \includegraphics[width=#1\linewidth]{#2}%
+  \caption{#3}\label{#4}%
+  \end{figure}}
+\InputIfFileExists{student.tex}{}{}
+\providecommand{\StudentID}{\lr{---}}
+\providecommand{\ResultDir}{../results/course}
+\input{\ResultDir/report_values.tex}
+\newcommand{\hwvalue}[2]{\lr{\csname HW#1#2\endcsname}}
+
+\begin{document}
+\begin{titlepage}
+\centering
+\vspace*{8mm}
+\IfFileExists{assets/Sharif_logo.png}{\includegraphics[width=20mm]{assets/Sharif_logo.png}\par\vspace{3mm}}{}
+{\large\bfseries دانشگاه صنعتی شریف\par}
+
+\vfill
+{\fontsize{37}{46}\selectfont\bfseries\color{ProjectInk}
+تحلیل سینرژی‌های عضلانی\\[-1mm]
+در چرخه راه‌رفتن\par}
+\vspace{5mm}
+{\Large تمرین دوم درس بیومکانیک اسکلتی عضلانی\par}
+
+\vfill
+{\large\bfseries محمد رحمانی طلب\par}
+\StudentID\par
+دکتر فرزام فرهمند \enspace ـ \enspace نیم‌سال اول ۱۴۰۵-۱۴۰۶\par
+\vspace*{8mm}
+\end{titlepage}
+\setcounter{page}{2}
+\tableofcontents
+\clearpage
+
+\section{مقدمه}
+هماهنگی عضلات در راه‌رفتن از روی الکترومایوگرافی با تفکیک الگوهای ترکیب عضلات و زمان‌بندی فعال‌سازی بررسی می‌شود. در مدل سینرژی، وزن‌های یک الگو در طول چرخه ثابت‌اند و سهم آن الگو با یک ضریب زمانی تغییر می‌کند. این مدل برای خلاصه‌کردن فعالیت چند کانال با تعداد کمتری الگوی فضایی و زمانی به کار می‌رود~\cite{course,tresch}.
+
+در این تمرین برای هر یک از سه فرد، مدل‌های دو تا هفت سینرژی با دو الگوریتم فاکتورگیری نامنفی محاسبه شد. کیفیت بازسازی، پایداری راه‌حل نسبت به مقداردهی اولیه، و میزان شباهت الگوهای افراد پس از تطبیق یک‌به‌یک بررسی شد.
+
+\section{داده‌ها و روش‌ها}
+\subsection{ورودی و کنترل کیفیت}
+داده ورودی \code{P.mat} از بسته تمرین است. طبق صورت تمرین، هر ثبت شامل فعالیت ۱۶ عضله از یک چرخه راه‌رفتن در یکی از سه فرد سالم است~\cite{assignment}. فیلد \code{P(i).EMG.value} ماتریس \(16\times100\) را در ترتیب عضله و نمونه نگه می‌دارد. نام عضلات، سمت آن‌ها، زمان فیزیکی و رویدادهای تماس در فایل درج نشده‌اند. شناسه‌های \lr{M01} تا \lr{M16} جایگاه سطرها را نشان می‌دهند. مقایسه بین افراد بر فرض ترتیب یکسان سطرها در فایل انجام شد.
+
+\begin{table}[H]\centering\small
+\caption{کنترل ورودی پیش از اعمال قید نامنفی بودن}\label{tab:input}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+فرد & کانال × نمونه & کمینه & بیشینه & تعداد منفی\\\midrule
+\lr{P1} & \lr{16 × 100} & \lr{0.04587} & \lr{0.99994} & \lr{0}\\
+\lr{P2} & \lr{16 × 100} & \lr{0.13912} & \lr{0.99979} & \lr{0}\\
+\lr{P3} & \lr{16 × 100} & \lr{-0.00561} & \lr{0.99983} & \lr{2}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+ابعاد، متناهی‌بودن مقادیر و وجود تغییرات در تمام کانال‌ها بررسی شد. در سطر چهارم نفر سوم، نمونه‌های ۶۴ و ۶۵ به‌ترتیب \lr{-0.005607} و \lr{-0.002588} بودند. در ماتریس تحلیل همین دو مقدار به صفر محدود شدند. نسبت انرژی اصلاح به انرژی ماتریس کمتر از \(10^{-7}\) است. فایل اصلی به‌صورت جداگانه با هش \lr{SHA-256} ثبت شد. دامنه کانال‌ها طبق فایل تمرین حفظ شد و تحلیل روی همین داده ورودی انجام گرفت.
+
+یک چرخه با ۱۰۰ نمونه روی محور قراردادی صفر تا ۹۹ درصد نمایش داده شد. در صورت قرار داشتن تماس نخست در ابتدای ثبت، بخش‌های زیر تقریبی از فازهای مرسوم هستند~\cite{perry}. بازه‌ها از چپ بسته و از راست بازند و تماس اولیه به‌صورت یک رویداد در ابتدای چرخه فرض شده است.
+
+\begin{table}[H]\centering\small
+\caption{برچسب فازها برای تفسیر تقریبی زمان‌فعال‌سازی}\label{tab:phases}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+\lr{LR} & \lr{MSt} & \lr{TSt} & \lr{PSw} & \lr{ISw} & \lr{MSw} & \lr{TSw}\\\midrule
+پذیرش بار & اتکای میانی & اتکای پایانی & پیش‌نوسان & نوسان آغازین & نوسان میانی & نوسان پایانی\\
+\lr{0--12} & \lr{12--31} & \lr{31--50} & \lr{50--62} & \lr{62--75} & \lr{75--87} & \lr{87--100}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\subsection{مدل و الگوریتم‌ها}
+برای \(k\) سینرژی، مسئله کمینه‌کردن خطای مربعی بازسازی چنین است:
+\begin{equation}
+  \min_{W,C\ge 0}\|M-WC\|_F^2,\qquad
+  M\in\mathbb{R}_{+}^{16\times 100},\quad
+  W\in\mathbb{R}_{+}^{16\times k},\quad
+  C\in\mathbb{R}_{+}^{k\times 100}.
+\end{equation}
+ستون \(W_{:j}\) وزن کانال‌ها در سینرژی \(j\) و سطر \(C_{j:}\) فعال‌سازی همان سینرژی در طول چرخه است. \(\widehat M=WC\) بازسازی سیگنال است.
+
+\paragraph{به‌روزرسانی ضربی \lr{(MU)}}
+در هر گام، ماتریس فعال‌سازی و سپس وزن‌ها با نسبت‌های عنصری زیر به‌روزرسانی می‌شوند. \(\odot\) ضرب عنصری است و تقسیم نیز عنصری انجام می‌شود. مقدار کوچک \(\varepsilon\) مخرج را در برابر صفر محافظت می‌کند~\cite{lee,mathworks}.
+\begin{align}
+  C &\leftarrow C\odot \frac{W^{\mathsf T} M}{W^{\mathsf T}WC+\varepsilon},\\
+  W &\leftarrow W\odot \frac{MC^{\mathsf T}}{WCC^{\mathsf T}+\varepsilon}.
+\end{align}
+
+\paragraph{کمترین مربعات متناوب \lr{(ALS)}}
+در پیاده‌سازی \lr{R2024a}، با ثابت گرفتن \(W\)، مسئله کمترین مربعات برای \(C\) حل و بخش منفی جواب صفر می‌شود. سپس با ثابت گرفتن \(C\)، همین عملیات برای \(W\) انجام می‌شود~\cite{mathworks}.
+\begin{equation}
+  C\leftarrow \max(0,W\backslash M),\qquad
+  W\leftarrow \max(0,M/C).
+\end{equation}
+نمادهای \(\backslash\) و \(/\) در این رابطه عملگرهای تقسیم ماتریسی \lr{MATLAB} هستند. محدود کردن جواب کمترین مربعات به دامنه نامنفی در هر گام، ویژگی گزینه \code{als} در پیاده‌سازی به‌کاررفته است.
+
+\subsection{طرح آزمایش و نرمال‌سازی}
+در \lr{MATLAB R\MatlabRelease}، برای هر ترکیب فرد، رتبه و الگوریتم، \lr{\Restarts} بار \code{nnmf} با شروع مستقل و مثبت اجرا شد. هر دو الگوریتم برای هر شماره تکرار از جفت آغازین یکسان استفاده کردند تا اثر الگوریتم و شروع عددی قابل مقایسه باشد. بذر هر همتاسازی برابر \(4052+1000s+100k+r\) بود. سقف تکرار داخلی \lr{\MaxIterations} و تلرانس‌های \lr{TolFun} و \lr{TolX} به‌ترتیب \(10^{-9}\) و \(10^{-7}\) بودند. در مجموع \lr{\TotalRuns} فاکتورگیری انجام و اجرای دارای کمترین خطای بازسازی در هر ترکیب نگه داشته شد.
+
+برای رفع ابهام مقیاس، هر ستون فعال \(W\) بر بیشینه خود تقسیم و سطر متناظر \(C\) در همان بیشینه ضرب شد. حاصل‌ضرب \(WC\) در این تغییر ثابت می‌ماند. سینرژی‌ها به‌ترتیب زمان قله \(C\) نام‌گذاری شدند. یک کانال در صورت \(W_{ij}\ge 0.30\) غالب محسوب شد. هر نمونه‌ای با \(C_{jt}\ge 0.50\max_t C_{jt}\) به پنجره فعال همان سینرژی تعلق گرفت. نمونه‌های متوالی به بازه تبدیل شدند و بازه‌های دو سوی مرز چرخه جدا نگه داشته شدند.
+
+\clearpage
+\subsection{معیار بازسازی و رتبه پیشنهادی}
+مطابق رابطه دوم صورت تمرین، \lr{VAF} بدون مرکزکردن به‌صورت زیر محاسبه شد~\cite{assignment}.
+\begin{equation}
+  \operatorname{VAF}_{\mathrm{global}}=100\left(1-
+  \frac{\|M-\widehat M\|_F^2}{\|M\|_F^2}\right).
+\end{equation}
+با اعمال همین رابطه به یک سطر، \lr{VAF} آن کانال به‌دست می‌آید. برای سنجش توانایی مدل در بازسازی تغییرات زمانی نیز شاخص جداگانه‌ای با مخرج مرکز‌شده محاسبه شد. \(\overline M_{i:}\) میانگین سطر \(i\) است که در طول چرخه تکرار می‌شود.
+\begin{equation}
+  \operatorname{VAF}_{\mathrm{centered}}=100\left(1-
+  \frac{\|M-\widehat M\|_F^2}{\|M-\overline M\|_F^2}\right).
+\end{equation}
+تفاوت دو شاخص در این مجموعه قابل توجه است. بازسازی ثابت با میانگین هر کانال، صرفاً به‌دلیل پایه مثبت سیگنال‌ها، به \lr{VAF} سراسری \lr{88.61\%}، \lr{91.49\%} و \lr{78.85\%} برای سه نفر می‌رسد. بنابراین در انتخاب رتبه، مدل بهتر دو الگوریتم در هر رتبه با چهار شرط ارزیابی شد: \lr{VAF} سراسری دست‌کم ۹۵ درصد، کمینه کانالی دست‌کم ۸۰ درصد، \lr{VAF} مرکز‌شده دست‌کم ۸۵ درصد و افزایش سراسری تا رتبه بعد کمتر از یک واحد درصد. رتبه پیشنهادی کوچک‌ترین رتبه‌ای است که هم‌زمان این شرایط را برآورده کرد. این حدود، انتخاب تحلیلی این گزارش‌اند.
+
+\subsection{شباهت و مقایسه راه‌حل‌ها}
+ترتیب سینرژی‌ها ممکن است بین اجراها جابه‌جا شود. برای تطبیق، کسینوس بین تمام جفت ستون‌های وزن محاسبه شد و \code{matchpairs} زوج‌بندی یک‌به‌یکی با بیشترین مجموع کسینوس وزن را پیدا کرد. سپس روی همان جفت‌ها، کسینوس زمانی و همبستگی پیرسون \(C\) محاسبه شدند. پیرسون نسبت به سطح ثابت حساس نیست و شباهت شکل موج را تکمیل می‌کند. اختلاف قله برابر شماره نسبی قله دوم منهای قله اول است. جابه‌جایی زمانی برای بهبود مصنوعی شباهت اعمال نشد.
+
+در تحلیل پایداری، هر اجرا با بهترین اجرای همان فرد، رتبه و روش جفت شد. میانگین و انحراف معیار نمونه‌ای \lr{VAF} از هر ۲۰ اجرا و شباهت‌های تطبیقی از ۱۹ اجرای دیگر محاسبه شدند. مجموعه کانال‌های غالب و نمونه‌های فعال نیز با شاخص جاکارد، یعنی نسبت اشتراک به اجتماع، در خروجی عددی قابل مقایسه است. برای مرور مقایسه بین فردی، زوج با کسینوس وزن دست‌کم \lr{0.85} و پیرسون زمانی دست‌کم \lr{0.70} به‌عنوان الگوی مشابه شمرده شد. این حدود برای توصیف داده‌های حاضر به کار رفته‌اند.
+
+\section{ارزیابی تعداد سینرژی‌ها}
+\begin{table}[H]\centering\small
+\caption{بیشترین \lr{VAF} سراسری هر الگوریتم در هر رتبه بر حسب درصد}\label{tab:vaf}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{\lr{P1}} & \multicolumn{2}{c}{\lr{P2}} & \multicolumn{2}{c}{\lr{P3}}\\
+رتبه & \lr{MU} & \lr{ALS} & \lr{MU} & \lr{ALS} & \lr{MU} & \lr{ALS}\\\midrule
+\VafRows\bottomrule
+\end{tabular}
+\end{table}
+
+\plot{.80}{\BriefDir/01_vaf_and_rank.png}{\lr{VAF} برحسب تعداد سینرژی. خط عمودی رتبه پیشنهادی و خط افقی حد هر شاخص را نشان می‌دهد.}{fig:vaf}
+\begin{table}[H]\centering\small
+\caption{مدل منتخب و شاخص‌های تصمیم‌گیری برای هر فرد}\label{tab:selection}
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+فرد & رتبه & روش & سراسری & کمینه کانالی & مرکز‌شده & افزایش بعدی\\\midrule
+\SelectionRows\bottomrule
+\end{tabular}
+\end{table}
+شاخص‌های کیفیت برحسب درصد و افزایش بعدی برحسب واحد درصدند. شرط سراسری ۹۵ درصد به‌تنهایی رتبه‌های ۳، ۲ و ۴ را می‌دهد. برای نمونه، رتبه ۲ نفر دوم به \lr{95.11\%} سراسری می‌رسد و \lr{VAF} مرکز‌شده آن \lr{42.47\%} است. معیار ترکیبی برای هر سه نفر رتبه ۵ را برمی‌گزیند. افزودن سینرژی ششم فقط \lr{0.48} تا \lr{0.99} واحد درصد به کیفیت سراسری می‌افزاید. تصمیم برای نفر سوم به حد یک واحد درصد حساس‌تر است.
+
+\clearpage
+\section{وزن عضلات و الگوی فعال‌سازی}
+نقطه‌های سفید در شکل‌های این بخش کانال‌های غالب طبق آستانه \lr{0.30} را مشخص می‌کنند. منحنی‌های زمان برای نمایش بر قله خود تقسیم شده‌اند. فایل‌های عددی \(C\) مقیاس متناظر با \(W\) را حفظ می‌کنند و برای بازسازی قابل استفاده‌اند. شکل‌های کامل برای تمام \lr{36} حالت هر دو ماتریس را نشان می‌دهند.
+\plot{.92}{\BriefDir/02_P1_selected_synergies.png}{الگوهای وزن و فعال‌سازی نفر اول در رتبه منتخب.}{fig:p1}
+در \lr{P1}، سینرژی \lr{S1} نزدیک مرز چرخه فعال است. \lr{S3} با وزن زیاد کانال‌های \lr{M02, M04, M03} در بخش میانی تا پایانی اتکا در دستگاه فاز قراردادی متمرکز است. پنجره اصلی \lr{S4} در \lr{45--60\%} قرار دارد و \lr{S5} عمدتاً طی گذار به نوسان و بخش بزرگی از نوسان فعال می‌شود.
+
+\plot{.92}{\BriefDir/02_P2_selected_synergies.png}{الگوهای وزن و فعال‌سازی نفر دوم در رتبه منتخب.}{fig:p2}
+
+\clearpage
+در \lr{P2}، قله \lr{S3} در ۴۲ درصد و قله \lr{S4} در ۵۱ درصد چرخه دیده می‌شود. \lr{S5} از ۶۰ تا ۹۵ درصد فعال است. به‌ویژه در \lr{S2}، فاصله قله اولیه تا انتهای پنجره فعال نشان می‌دهد اکثر نمونه‌های فعال لزوماً نزدیک قله قرار ندارند.
+
+\plot{.92}{\BriefDir/02_P3_selected_synergies.png}{الگوهای وزن و فعال‌سازی نفر سوم در رتبه منتخب.}{fig:p3}
+در \lr{P3}، دو مؤلفه آغازین در ۵ و ۸ درصد قله دارند. \lr{S3} پیرامون پایان اتکا و آغاز پیش‌نوسان فعال است. \lr{S4} از ۶۰ تا ۷۵ درصد فعال می‌ماند و \lr{S5} علاوه بر پنجره کوتاه ۵۵ تا ۵۷ درصد، در بازه ۸۲ تا ۹۹ درصد فعالیت دارد. این مؤلفه دیرهنگام یکی از تفاوت‌های برجسته نفر سوم است.
+
+\begin{table}[H]\centering\footnotesize
+\caption{کانال‌های دارای سه وزن بزرگ‌تر، قله و پنجره‌های فعال در رتبه منتخب}\label{tab:factors}
+\begin{tabular}{@{}clccl@{}}
+\toprule
+فرد/سینرژی & سه وزن بزرگ‌تر & قله & بازه‌ها & فاز تقریبی\\\midrule
+\FactorsRows\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\section{پایداری در برابر شروع تصادفی}
+\begin{table}[H]\centering\footnotesize
+\caption{پایداری بیست اجرا در رتبه منتخب. شباهت‌ها نسبت به بهترین اجرا و پس از تطبیق محاسبه شدند.}\label{tab:stability}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+فرد & رتبه & روش & میانگین & انحراف معیار & دامنه \lr{VAF} & کسینوس وزن & کسینوس زمان & پیرسون\\\midrule
+\StabilityRows\bottomrule
+\end{tabular}
+\end{table}
+
+در رتبه ۵، پراکندگی \lr{VAF} برای به‌روزرسانی ضربی در هر سه فرد کمتر بود. در \lr{P1}، گزینه \lr{ALS} در یک شروع به \lr{93.97\%} رسید، در حالی که بهترین اجرای آن \lr{98.73\%} بود. این دامنه نشان می‌دهد که تکیه بر یک مقداردهی اولیه می‌تواند کیفیت بازسازی را تغییر دهد. برای \lr{P3}، میانگین شباهت وزن و فعال‌سازی بین شروع‌های \lr{ALS} کمی بیشتر بود، با وجود آن‌که پراکندگی \lr{VAF} آن بزرگ‌تر بود.
+
+ثبات \lr{VAF} به معنی ثبات تمام سینرژی‌ها نیست. در \lr{P2}، انحراف معیار \lr{VAF} روش ضربی فقط \lr{0.005} واحد درصد است، ولی میانگین همبستگی زمانی آن حدود \lr{0.82} بود. مقایسه دو اجرای برتر الگوریتم‌ها نیز این تفاوت را نشان می‌دهد. در \lr{P1}، پیرسون زمانی بین \lr{S5}های متناظر حدود \lr{0.80} است، گرچه کسینوس وزن همان جفت به \lr{0.99} می‌رسد. در مقابل، بهترین مدل‌های \lr{P3} در دو الگوریتم در رتبه منتخب از نظر شکل زمانی بسیار نزدیک‌اند. شکل‌های پراکندگی و تطبیق تمام شروع‌ها به همراه فایل‌های عددی ذخیره شده‌اند.
+
+\plot{.91}{\CompleteDir/P1/restart_stability.png}{پراکندگی کیفیت بازسازی و شباهت فاکتورها در ۲۰ شروع برای نفر اول. نقاط شباهت از ۱۹ اجرای غیرمرجع به‌دست آمده‌اند.}{fig:stability}
+
+\clearpage
+\section{مقایسه بین افراد}
+برای هر دو فرد در رتبه منتخب پنج جفت وزن به‌صورت یک‌به‌یک تعیین شد. شکل~\ref{fig:cross} ماتریس کسینوس وزن و زمان و محل جفت‌های انتخاب‌شده را نشان می‌دهد. جدول~\ref{tab:pairs} همبستگی شکل زمانی و جابه‌جایی قله این جفت‌ها را نیز ارائه می‌کند.
+
+\plot{.96}{\BriefDir/03_between_participant_matches.png}{جفت‌های بین فردی. مربع نارنجی خانه انتخاب‌شده در تطبیق وزن را در هر دو ماتریس مشخص می‌کند.}{fig:cross}
+
+\begin{table}[H]\centering\small
+\caption{حساسیت نتیجه به الگوریتم در رتبه ۵. هر خانه به‌ترتیب میانگین کسینوس وزن، میانگین کسینوس زمان و شمار جفت‌های مشابه را دارد.}\label{tab:common}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+زوج & بهترین روش هر فرد & \lr{MU} برای هر دو & \lr{ALS} برای هر دو\\\midrule
+\CommonRows\bottomrule
+\end{tabular}
+\end{table}
+
+\clearpage
+\begin{table}[H]\centering\small
+\caption{نتایج تطبیق جفت‌ها در مدل‌های منتخب. اختلاف قله برحسب واحد درصد چرخه است.}\label{tab:pairs}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+الگوی اول & الگوی دوم & کسینوس وزن & کسینوس زمان & پیرسون زمان & اختلاف قله\\\midrule
+\PairRows\bottomrule
+\end{tabular}
+\end{table}
+
+
+
+\lr{S3} نفرهای اول و دوم با کسینوس وزن \lr{0.88} و پیرسون \lr{0.93} مشابه است. جفت \lr{P1/S3} و \lr{P3/S3} نیز با \lr{0.89} و \lr{0.89} مشابه است. هر سه الگو در \lr{41--44\%} قله دارند و \lr{M03} و \lr{M04} وزن زیادی دارند. جفت \lr{P2/S3} و \lr{P3/S3} از نظر زمان نزدیک است، ولی کسینوس وزن \lr{0.80} دارد و از حد انتخاب‌شده برای شباهت ترکیبی عبور نمی‌کند.
+
+جفت \lr{P2/S2} و \lr{P3/S2} علاوه بر نزدیکی وزن‌ها، همبستگی زمانی \lr{0.96} و اختلاف قله یک واحد درصد دارد. در نیمه دوم چرخه، \lr{P2/S5} و \lr{P3/S4} وزن‌های بزرگ در کانال‌های \lr{M01, M05, M16} و قله‌های ۶۹ و ۶۷ درصد دارند. فعال‌سازی \lr{P3/S4} زودتر فروکش می‌کند. در مقابل، جفت \lr{P2/S4} و \lr{P3/S5} پیرسون \lr{-0.22} دارد. این جفت پیامد تطبیق کامل وزن‌هاست و نمونه‌ای از همتایی ضعیف فیزیولوژیک در تفسیر داده است. میانگین شباهت وزن در زوج اول و سوم در همه مقایسه‌های الگوریتمی کمتر از دو زوج دیگر است.
+
+\clearpage
+\section{تفسیر بیومکانیکی و جمع‌بندی}
+تکرار یک الگو با وزن بالای کانال‌های \lr{M03} و \lr{M04} در اواخر بخش اتکای قراردادی، شاهدی برای هم‌فعالی زمان‌سازگار این کانال‌ها در داده‌های سه فرد است. فعالیت نزدیک دو سوی مرز چرخه برای بعضی الگوهای اولیه با گذار نوسان پایانی به پذیرش بار سازگار است. قله‌های حدود دو سوم چرخه امکان مشاهده الگوهایی را فراهم می‌کنند که بعد از گذار به نوسان به بیشینه می‌رسند. تفاوت در پهنای پنجره و وزن‌های نسبی می‌تواند به تغییر هماهنگی کانال‌ها، راهبرد حرکتی، یا شرایط ثبت و نرمال‌سازی مربوط باشد.
+
+موقعیت واقعی تماس، سمت اندام، هویت عضلات، سرعت و مدت ثبت در فایل مشخص نشده‌اند. نسبت دادن یک الگو به یک مفصل یا عملکرد مکانیکی معین به این اطلاعات و در حالت ایده‌آل به نیروی عکس‌العمل زمین و سینماتیک هم‌زمان نیاز دارد. همچنین، یک چرخه از هر سه فرد امکان سنجش تغییرپذیری درون‌فردی را فراهم نمی‌کند. الگوهای \lr{NNMF} توصیف کم‌بعد داده‌اند و محدودیت‌های مکانیکی اندام، هم‌فعالی وابسته به تکلیف و کنترل عصبی همگی می‌توانند در شکل‌گیری آن‌ها سهم داشته باشند~\cite{kutch}.
+
+با معیارهای تعریف‌شده، پنج سینرژی سهم عمده داده را برای هر سه نفر بازسازی کرد. مدل منتخب \lr{P1}، \lr{P2} و \lr{P3} به‌ترتیب \hwvalue{vaf}{1}، \hwvalue{vaf}{2} و \hwvalue{vaf}{3} درصد \lr{VAF} سراسری دارد. پراکندگی نتایج بین شروع‌ها و تفاوت شکل بعضی جفت‌ها نشان می‌دهد که گزارش تعداد سینرژی یا \lr{VAF} به‌تنهایی بخشی از تحلیل را پوشش می‌دهد.
+
+\subsection*{فایل‌های همراه و بازتولید}
+اجرای \code{run\_hw02.m} در \lr{MATLAB} فایل‌های \(W\) و \(C\)، بازسازی، وزن‌های غالب، بازه‌های فعال، آمار تکرار و مقایسه افراد را تولید می‌کند. نمودارهای مختصر و کامل و دو نسخه انیمیشن در پوشه نتایج قرار دارند. انیمیشن پیمایش درصدی یک چرخه را نشان می‌دهد و سرعت پخش آن نمایشی است. راهنمای ساخت گزارش و بسته تحویل در \code{README.md} آمده است.
+
+\subsection*{شفافیت استفاده از ابزار}
+از \lr{OpenAI ChatGPT} به‌عنوان ابزار کمکی برای جست‌وجوی منابع، پیاده‌سازی و بازبینی کد \lr{MATLAB}، و آماده‌سازی پیش‌نویس گزارش استفاده شد. اعداد و نمودارها از اجرای کد روی فایل داده تمرین به دست آمده‌اند.
+
+\clearpage
+\begin{thebibliography}{9}
+\bibitem{assignment}
+فرزام فرهمند. تمرین دوم بیومکانیک اسکلتی عضلانی، سینرژی‌های عضلانی، و داده همراه \code{P.mat}. دانشگاه صنعتی شریف، نیم‌سال اول ۱۴۰۵-۱۴۰۶.
+\bibitem{course}
+\lr{Farahmand, F. (2025). Muscular and Kinematic Synergies: A Biomechanical Approach to Motor Control. Sharif University of Technology, course slides.}
+\bibitem{mathworks}
+\lr{MathWorks. Nonnegative matrix factorization, MATLAB Statistics and Machine Learning Toolbox.}
+\lr{\href{https://www.mathworks.com/help/stats/nnmf.html}{Documentation for nnmf}.}
+\bibitem{lee}
+\lr{Lee, D. D., \& Seung, H. S. (2000). Algorithms for Non-negative Matrix Factorization. Advances in Neural Information Processing Systems, 13.}
+\bibitem{tresch}
+\lr{Tresch, M. C., Cheung, V. C. K., \& d'Avella, A. (2006). Matrix factorization algorithms for the identification of muscle synergies. Journal of Neurophysiology, 95(4), 2199--2212.}
+\lr{\href{https://doi.org/10.1152/jn.00222.2005}{doi:10.1152/jn.00222.2005}.}
+\bibitem{perry}
+\lr{Perry, J., \& Burnfield, J. M. (2010). Gait Analysis: Normal and Pathological Function (2nd ed.). SLACK.}
+\bibitem{kutch}
+\lr{Kutch, J. J., \& Valero-Cuevas, F. J. (2012). Challenges and new approaches to proving the existence of muscle synergies of neural origin. PLOS Computational Biology, 8(5), e1002434.}
+\lr{\href{https://doi.org/10.1371/journal.pcbi.1002434}{doi:10.1371/journal.pcbi.1002434}.}
+\end{thebibliography}
+\end{document}

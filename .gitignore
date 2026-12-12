@@ -25,3 +25,11 @@ HW01_Gait_Kinematics/report/assets/Sharif_logo.png
 
 # Student submission archives stay off GitHub
 MSB-HW1-*.zip
+
+# HW02 local course input, generated outputs, and submission details
+HW02_Muscle_Synergies/data/raw/
+HW02_Muscle_Synergies/results/course/
+HW02_Muscle_Synergies/report/*.pdf
+HW02_Muscle_Synergies/report/student.tex
+HW02_Muscle_Synergies/report/assets/Sharif_logo.png
+MSB-HW2-*.zip
