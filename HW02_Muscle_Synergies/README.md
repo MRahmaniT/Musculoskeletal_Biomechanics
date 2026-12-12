@@ -19,7 +19,7 @@
 | `data/raw/P.mat` | فایل اصلی تمرین در نسخه محلی یا بسته تحویل |
 | `report/HW02_Muscle_Synergies_Report.tex` | گزارش فارسی با همان قالب LaTeX تمرین اول |
 | `results/course/figures/{brief,complete}/` | پنج شکل مختصر و ۴۴ شکل کامل |
-| `results/course/animations/{brief,complete}/` | دو ویدئوی MP4 برای مرور فعال‌سازی در طول چرخه |
+| `results/course/animations/{brief,complete}/` | دو MP4 هشت‌ثانیه‌ای. نسخه مختصر زمان فعال‌سازی سینرژی‌ها را برای سه فرد نشان می‌دهد. نسخه کامل سیگنال ورودی و بازسازی کانال دارای کمترین VAF را هم نمایش می‌دهد. |
 | `results/course/tables/` | وزن‌ها، ضرایب فعال‌سازی، بازسازی و آمار روش‌ها |
 | `results/course/processed/synergy_analysis.mat` | دادهٔ تحلیل و فاکتورهای همهٔ ۷۲۰ اجرا |
 
@@ -53,6 +53,13 @@ test_outputs([], false)
 saved = load('results/course/processed/synergy_analysis.mat');
 plot_results(saved.result, 'results/course')
 test_outputs()
+```
+
+برای ساخت ویدئوها، MATLAB فریم‌ها را تولید می‌کند و `FFmpeg` آن‌ها را به MP4 تبدیل می‌کند. برای ساخت مجدد فقط دو انیمیشن از فاکتورهای ذخیره‌شده، بعد از `addpath('src')` اجرا کنید.
+
+```matlab
+saved = load('results/course/processed/synergy_analysis.mat', 'result');
+render_cycle_videos(saved.result, 'results/course')
 ```
 
 برای ساخت PDF، از پوسته به پوشهٔ گزارش بروید. ساخت گزارش به XeLaTeX، بستهٔ xepersian و فونت‌های B Nazanin و Times New Roman نیاز دارد. Amiri و Tinos گزینه‌های جایگزین هستند. شمارهٔ دانشجویی از `report/student.tex` خوانده می‌شود و لوگو در `report/assets/Sharif_logo.png` قرار می‌گیرد.

@@ -27,7 +27,7 @@ for s = 1:3
 end
 similarity(result, brief, complete);
 if makeVideos
-    makeCycleVideos(result, resultDir, palette);
+    render_cycle_videos(result, resultDir);
 end
 end
 
@@ -252,65 +252,6 @@ end
 
 function x = unitRows(x)
 x = x ./ max(vecnorm(x,2,2),eps);
-end
-
-function makeCycleVideos(r,folder,colors)
-for mode = ["brief","complete"]
-    path = fullfile(folder,'animations',mode);
-    if ~isfolder(path), mkdir(path); end
-    f = canvas(1120,700);
-    cleanup = onCleanup(@() closeIfOpen(f));
-    columns = 1 + (mode=="complete");
-    t = tiledlayout(f,3,columns,'TileSpacing','compact','Padding','compact');
-    heading = title(t,'One normalized gait cycle','FontSize',17);
-    subtitle(t,'Playback uses an illustrative time scale. Input duration is unavailable.');
-    cursors = gobjects(1,3*columns);
-    for s = 1:3
-        k = r.selected(s);
-        g = r.groups(s,k,r.winning(s,k));
-        fit = bestFit(g);
-        idx = (s-1)*columns+1;
-        ax = nexttile(t,idx); hold(ax,'on');
-        for j = 1:size(fit.C,1)
-            y = fit.C(j,:)/max(max(fit.C(j,:)),eps);
-            plot(ax,0:99,y,'LineWidth',1.6,'Color',colors(j,:), ...
-                'DisplayName',sprintf('S%d',j));
-        end
-        cycleAxis(ax,r); ylim(ax,[0 1.05]);
-        title(ax,sprintf('P%d | synergy timing',s));
-        ylabel(ax,'Relative activation');
-        legend(ax,'Location','eastoutside','Box','off');
-        cursors(idx) = xline(ax,0,'k','LineWidth',1.4,'HandleVisibility','off');
-        if columns == 2
-            ax = nexttile(t,idx+1); hold(ax,'on');
-            [~, channel] = min(fit.channelVAF);
-            emg = r.subjects(s).emg;
-            y = fit.W*fit.C;
-            plot(ax,0:99,emg(channel,:),'Color',colors(1,:),'LineWidth',1.5,'DisplayName','Input');
-            plot(ax,0:99,y(channel,:),'--','Color',colors(2,:),'LineWidth',1.5,'DisplayName','Fit');
-            ylim(ax,[0 max(1.05,max(y(channel,:))*1.04)]); cycleAxis(ax,r);
-            title(ax,sprintf('P%d | hardest-to-fit channel M%02d',s,channel));
-            ylabel(ax,'EMG level');
-            legend(ax,'Location','eastoutside','Box','off');
-            cursors(idx+1) = xline(ax,0,'k','LineWidth',1.4,'HandleVisibility','off');
-        end
-    end
-    out = fullfile(path,'synergy_cycle_'+mode+'.mp4');
-    writer = VideoWriter(out,'MPEG-4');
-    writer.FrameRate = 20;
-    writer.Quality = 86;
-    open(writer);
-    closeWriter = onCleanup(@() close(writer));
-    for elapsed = [0:2:98 99 99 99 99 99 99 99 99 99]
-        heading.String = sprintf('One normalized gait cycle  |  %02d%%',elapsed);
-        for c = cursors
-            c.Value = elapsed;
-        end
-        frame = print(f,'-RGBImage','-r90');
-        writeVideo(writer,frame);
-    end
-    clear closeWriter cleanup
-end
 end
 
 function closeIfOpen(f)
