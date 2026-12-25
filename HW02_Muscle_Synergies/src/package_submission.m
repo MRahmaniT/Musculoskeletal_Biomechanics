@@ -21,6 +21,11 @@ for k = 1:numel(files)
     copyfile(source,target);
 end
 copyfile(fullfile(root,'report',pdf),fullfile(staging,pdf));
+% Keep Finder metadata out of the submission archive.
+metadata = dir(fullfile(staging,'**','.DS_Store'));
+for item = metadata'
+    delete(fullfile(item.folder,item.name));
+end
 if ~isfolder(outputDir), mkdir(outputDir); end
 archive = fullfile(outputDir,sprintf('MSB-HW2-%s.zip',studentID));
 entries = dir(staging);

@@ -114,7 +114,7 @@
 
 \clearpage
 \subsection{مدل و الگوریتم‌ها}
-برای \(k\) سینرژی، مسئله کمینه‌کردن خطای مربعی بازسازی چنین است:
+با نمادگذاری صورت تمرین، \(M\) ماتریس داده، \(W\) ماتریس وزن و \(C\) ماتریس فعال‌سازی است. برای تعداد \(k\) سینرژی، رابطه \(M\approx WC\) با کمینه‌کردن خطای مربعی بازسازی به‌دست می‌آید:
 \begin{equation}
   \min_{W,C\ge 0}\|M-WC\|_F^2,\qquad
   M\in\mathbb{R}_{+}^{16\times 100},\quad
@@ -145,7 +145,7 @@
 
 \clearpage
 \subsection{معیار بازسازی و رتبه پیشنهادی}
-مطابق رابطه دوم صورت تمرین، \lr{VAF} بدون مرکزکردن به‌صورت زیر محاسبه شد~\cite{assignment}.
+مطابق رابطه دوم صورت تمرین، \lr{VAF} بدون مرکزکردن محاسبه شد. در این گزارش مقدار آن در ۱۰۰ ضرب شده تا برحسب درصد بیان شود~\cite{assignment}.
 \begin{equation}
   \operatorname{VAF}_{\mathrm{global}}=100\left(1-
   \frac{\|M-\widehat M\|_F^2}{\|M\|_F^2}\right).
@@ -188,12 +188,12 @@
 \section{وزن عضلات و الگوی فعال‌سازی}
 نقطه‌های سفید در شکل‌های این بخش کانال‌های غالب طبق آستانه \lr{0.30} را مشخص می‌کنند. منحنی‌های زمان برای نمایش بر قله خود تقسیم شده‌اند. فایل‌های عددی \(C\) مقیاس متناظر با \(W\) را حفظ می‌کنند و برای بازسازی قابل استفاده‌اند. شکل‌های کامل برای تمام \lr{36} حالت هر دو ماتریس را نشان می‌دهند.
 \plot{.92}{\BriefDir/02_P1_selected_synergies.png}{الگوهای وزن و فعال‌سازی نفر اول در رتبه منتخب.}{fig:p1}
-در \lr{P1}، سینرژی \lr{S1} نزدیک مرز چرخه فعال است. \lr{S3} با وزن زیاد کانال‌های \lr{M02, M04, M03} در بخش میانی تا پایانی اتکا در دستگاه فاز قراردادی متمرکز است. پنجره اصلی \lr{S4} در \lr{45--60\%} قرار دارد و \lr{S5} عمدتاً طی گذار به نوسان و بخش بزرگی از نوسان فعال می‌شود.
+در \lr{P1}، سینرژی \lr{S1} نزدیک مرز چرخه فعال است. \lr{S3} با وزن زیاد کانال‌های \lr{M02, M04, M03} در بخش اتکای پایانیِ چرخه قراردادی (۳۴ تا ۴۸ درصد) فعال است. پنجره اصلی \lr{S4} در \lr{45--60\%} قرار دارد و \lr{S5} عمدتاً طی گذار به نوسان و بخش بزرگی از نوسان فعال می‌شود.
 
 \plot{.92}{\BriefDir/02_P2_selected_synergies.png}{الگوهای وزن و فعال‌سازی نفر دوم در رتبه منتخب.}{fig:p2}
 
 \clearpage
-در \lr{P2}، قله \lr{S3} در ۴۲ درصد و قله \lr{S4} در ۵۱ درصد چرخه دیده می‌شود. \lr{S5} از ۶۰ تا ۹۵ درصد فعال است. به‌ویژه در \lr{S2}، فاصله قله اولیه تا انتهای پنجره فعال نشان می‌دهد اکثر نمونه‌های فعال لزوماً نزدیک قله قرار ندارند.
+در \lr{P2}، قله \lr{S3} در ۴۲ درصد و قله \lr{S4} در ۵۱ درصد چرخه دیده می‌شود. \lr{S5} از ۶۰ تا ۹۵ درصد فعال است. قله \lr{S2} در ۷ درصد و پنجره فعال آن از صفر تا ۲۸ درصد چرخه است.
 
 \plot{.92}{\BriefDir/02_P3_selected_synergies.png}{الگوهای وزن و فعال‌سازی نفر سوم در رتبه منتخب.}{fig:p3}
 در \lr{P3}، دو مؤلفه آغازین در ۵ و ۸ درصد قله دارند. \lr{S3} پیرامون پایان اتکا و آغاز پیش‌نوسان فعال است. \lr{S4} از ۶۰ تا ۷۵ درصد فعال می‌ماند و \lr{S5} علاوه بر پنجره کوتاه ۵۵ تا ۵۷ درصد، در بازه ۸۲ تا ۹۹ درصد فعالیت دارد. این مؤلفه دیرهنگام یکی از تفاوت‌های برجسته نفر سوم است.
@@ -273,20 +273,20 @@
 
 \clearpage
 \begin{thebibliography}{9}
-\bibitem{assignment}
-فرزام فرهمند. تمرین دوم بیومکانیک اسکلتی عضلانی، سینرژی‌های عضلانی، و داده همراه \code{P.mat}. دانشگاه صنعتی شریف، نیم‌سال اول ۱۴۰۵-۱۴۰۶.
 \bibitem{course}
 \lr{Farahmand, F. (2025). Muscular and Kinematic Synergies: A Biomechanical Approach to Motor Control. Sharif University of Technology, course slides.}
-\bibitem{mathworks}
-\lr{MathWorks. Nonnegative matrix factorization, MATLAB Statistics and Machine Learning Toolbox.}
-\lr{\href{https://www.mathworks.com/help/stats/nnmf.html}{Documentation for nnmf}.}
-\bibitem{lee}
-\lr{Lee, D. D., \& Seung, H. S. (2000). Algorithms for Non-negative Matrix Factorization. Advances in Neural Information Processing Systems, 13.}
 \bibitem{tresch}
 \lr{Tresch, M. C., Cheung, V. C. K., \& d'Avella, A. (2006). Matrix factorization algorithms for the identification of muscle synergies. Journal of Neurophysiology, 95(4), 2199--2212.}
 \lr{\href{https://doi.org/10.1152/jn.00222.2005}{doi:10.1152/jn.00222.2005}.}
+\bibitem{assignment}
+فرزام فرهمند. تمرین دوم بیومکانیک اسکلتی عضلانی، سینرژی‌های عضلانی، و داده همراه \code{P.mat}. دانشگاه صنعتی شریف، نیم‌سال اول ۱۴۰۵-۱۴۰۶.
 \bibitem{perry}
 \lr{Perry, J., \& Burnfield, J. M. (2010). Gait Analysis: Normal and Pathological Function (2nd ed.). SLACK.}
+\bibitem{lee}
+\lr{Lee, D. D., \& Seung, H. S. (2000). Algorithms for Non-negative Matrix Factorization. Advances in Neural Information Processing Systems, 13.}
+\bibitem{mathworks}
+\lr{MathWorks. Nonnegative matrix factorization, MATLAB Statistics and Machine Learning Toolbox.}
+\lr{\href{https://www.mathworks.com/help/stats/nnmf.html}{Documentation for nnmf}.}
 \bibitem{kutch}
 \lr{Kutch, J. J., \& Valero-Cuevas, F. J. (2012). Challenges and new approaches to proving the existence of muscle synergies of neural origin. PLOS Computational Biology, 8(5), e1002434.}
 \lr{\href{https://doi.org/10.1371/journal.pcbi.1002434}{doi:10.1371/journal.pcbi.1002434}.}

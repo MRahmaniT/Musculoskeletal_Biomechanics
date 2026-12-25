@@ -37,7 +37,7 @@
 
 ## بازتولید · Reproduction
 
-از MATLAB با Statistics and Machine Learning Toolbox استفاده کنید. پروژه با R2024a روی macOS اجرا شد. فایل `P.mat` همراه صورت تمرین را در `data/raw/` قرار دهید. از پوشهٔ همین راهنما در پنجرهٔ فرمان MATLAB اجرا کنید.
+از MATLAB با Statistics and Machine Learning Toolbox استفاده کنید. پروژه با R2024a روی macOS اجرا شد. فایل اصلی `P.mat` همراه صورت تمرین در نسخهٔ تحویل، در مسیر `data/raw/` موجود است. از پوشهٔ همین راهنما در پنجرهٔ فرمان MATLAB اجرا کنید.
 
 ```matlab
 run_hw02
@@ -74,7 +74,8 @@ xelatex -interaction=nonstopmode -halt-on-error HW02_Muscle_Synergies_Report.tex
 
 ```matlab
 addpath('src')
-package_submission("STUDENT_ID", "..")
+studentID = regexp(fileread('report/student.tex'), '\d+', 'match', 'once');
+package_submission(studentID, ".")
 ```
 
 ## منبع داده و قراردادها
